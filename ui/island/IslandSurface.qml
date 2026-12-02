@@ -8,6 +8,7 @@ Rectangle {
     property int contentPadding: 12
     property real contentOpacity: 1
     property real cornerRadius: 14
+    property bool requestsKeyboardFocus: false
 
     implicitWidth: 250
     implicitHeight: 34

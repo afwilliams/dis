@@ -1,0 +1,219 @@
+#!/usr/bin/env python3
+
+import json
+import os
+import re
+import subprocess
+import sys
+import tempfile
+import time
+import urllib.parse
+from pathlib import Path
+
+
+REPOSITORY = "/home/neo/zion/dis"
+STATE_PATH = Path.home() / ".local/state/dis/notifications.json"
+MAX_NOTIFICATIONS = 50
+
+
+def load_notifications():
+    try:
+        data = json.loads(STATE_PATH.read_text(encoding="utf-8"))
+        return data if isinstance(data, list) else []
+    except (FileNotFoundError, json.JSONDecodeError, OSError):
+        return []
+
+
+def save_notifications(notifications):
+    STATE_PATH.parent.mkdir(parents=True, exist_ok=True)
+
+    descriptor, temporary_path = tempfile.mkstemp(
+        dir=STATE_PATH.parent,
+        prefix="notifications.",
+        suffix=".tmp",
+    )
+
+    try:
+        with os.fdopen(descriptor, "w", encoding="utf-8") as output:
+            json.dump(
+                notifications[:MAX_NOTIFICATIONS],
+                output,
+                ensure_ascii=False,
+                separators=(",", ":"),
+            )
+        os.replace(temporary_path, STATE_PATH)
+    finally:
+        if os.path.exists(temporary_path):
+            os.unlink(temporary_path)
+
+
+def integer_environment(name):
+    try:
+        return int(os.environ.get(name, "0"))
+    except ValueError:
+        return 0
+
+
+def encoded_notification(notification):
+    data = json.dumps(notification, ensure_ascii=False, separators=(",", ":"))
+    return urllib.parse.quote(data, safe="")
+
+
+def remove_notification(notification_id):
+    notifications = [
+        item
+        for item in load_notifications()
+        if int(item.get("notificationId", 0)) != notification_id
+    ]
+    save_notifications(notifications)
+
+
+def receive_notification():
+    notification_id = integer_environment("SWAYNC_ID")
+    replaces_id = integer_environment("SWAYNC_REPLACES_ID")
+
+    notification = {
+        "notificationId": notification_id,
+        "replacesId": replaces_id,
+        "appName": os.environ.get("SWAYNC_APP_NAME", "Aplicación"),
+        "desktopEntry": os.environ.get("SWAYNC_DESKTOP_ENTRY", ""),
+        "summary": os.environ.get("SWAYNC_SUMMARY", "Notificación"),
+        "body": os.environ.get("SWAYNC_BODY", ""),
+        "urgency": os.environ.get("SWAYNC_URGENCY", "Normal"),
+        "timestamp": int(time.time() * 1000),
+    }
+
+    notifications = [
+        item
+        for item in load_notifications()
+        if int(item.get("notificationId", 0))
+        not in (notification_id, replaces_id)
+    ]
+    notifications.insert(0, notification)
+    save_notifications(notifications)
+
+    subprocess.run(
+        ["swaync-client", "--hide-all", "--skip-wait"],
+        check=False,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
+
+    subprocess.run(
+        [
+            "quickshell",
+            "ipc",
+            "--path",
+            REPOSITORY,
+            "call",
+            "notificationFeedback",
+            "receive",
+            encoded_notification(notification),
+        ],
+        check=False,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
+
+
+def list_notifications():
+    for notification in reversed(load_notifications()):
+        print(encoded_notification(notification))
+
+
+def close_notification(notification_id):
+    remove_notification(notification_id)
+    subprocess.run(
+        [
+            "busctl",
+            "--user",
+            "call",
+            "org.erikreider.swaync",
+            "/org/erikreider/swaync/cc",
+            "org.erikreider.swaync.cc",
+            "CloseNotification",
+            "u",
+            str(notification_id),
+        ],
+        check=False,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
+
+
+def clear_notifications():
+    save_notifications([])
+    subprocess.run(
+        [
+            "busctl",
+            "--user",
+            "call",
+            "org.erikreider.swaync",
+            "/org/erikreider/swaync/cc",
+            "org.erikreider.swaync.cc",
+            "CloseAllNotifications",
+        ],
+        check=False,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
+
+
+def watch_closed_notifications():
+    process = subprocess.Popen(
+        [
+            "dbus-monitor",
+            "--session",
+            "type='signal',interface='org.freedesktop.Notifications',"
+            "member='NotificationClosed'",
+        ],
+        stdout=subprocess.PIPE,
+        stderr=subprocess.DEVNULL,
+        text=True,
+        bufsize=1,
+    )
+
+    awaiting_id = False
+
+    try:
+        for line in process.stdout:
+            if "member=NotificationClosed" in line:
+                awaiting_id = True
+                continue
+
+            if not awaiting_id:
+                continue
+
+            match = re.search(r"uint32\s+(\d+)", line)
+            if not match:
+                continue
+
+            notification_id = int(match.group(1))
+            remove_notification(notification_id)
+            print(notification_id, flush=True)
+            awaiting_id = False
+    finally:
+        process.terminate()
+
+
+def main():
+    command = sys.argv[1] if len(sys.argv) > 1 else "receive"
+
+    if command == "receive":
+        receive_notification()
+    elif command == "list":
+        list_notifications()
+    elif command == "close" and len(sys.argv) > 2:
+        close_notification(int(sys.argv[2]))
+    elif command == "clear":
+        clear_notifications()
+    elif command == "reset":
+        save_notifications([])
+    elif command == "watch":
+        watch_closed_notifications()
+    else:
+        raise SystemExit(f"Unknown command: {command}")
+
+
+if __name__ == "__main__":
+    main()

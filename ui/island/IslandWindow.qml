@@ -1,13 +1,16 @@
 import QtQuick
 import Quickshell
+import Quickshell.Hyprland
 
 PanelWindow {
     id: root
 
     readonly property int topMargin: 8
-    readonly property int reservedHeight: 42
+    readonly property int reservedHeight: 38
     readonly property int shadowMargin: 12
     property Component islandComponent
+
+    signal dismissRequested()
 
     anchors {
         top: true
@@ -19,7 +22,25 @@ PanelWindow {
     color: "transparent"
     aboveWindows: true
     exclusiveZone: reservedHeight
-    focusable: false
+    focusable: island.item
+        ? island.item.requestsKeyboardFocus
+        : false
+
+    Shortcut {
+        sequence: "Escape"
+        enabled: root.focusable
+        onActivated: root.dismissRequested()
+    }
+
+    HyprlandFocusGrab {
+        windows: [root]
+        active: root.focusable
+
+        onCleared: {
+            if (root.focusable)
+                root.dismissRequested();
+        }
+    }
 
     mask: Region {
         item: island

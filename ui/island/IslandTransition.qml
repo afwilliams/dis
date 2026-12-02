@@ -7,6 +7,9 @@ Item {
 
     readonly property alias item: loader.item
     readonly property real radius: loader.item ? loader.item.radius : 0
+    readonly property bool requestsKeyboardFocus: loader.item
+        ? loader.item.requestsKeyboardFocus
+        : false
 
     property Component displayedComponent
     property real contentOpacity: 1

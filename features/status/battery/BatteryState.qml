@@ -9,4 +9,8 @@ QtObject {
         : 0
     readonly property bool charging: device.ready
         && device.state === UPowerDeviceState.Charging
+    readonly property bool powerConnected: device.ready
+        && (device.state === UPowerDeviceState.Charging
+            || device.state === UPowerDeviceState.PendingCharge
+            || device.state === UPowerDeviceState.FullyCharged)
 }

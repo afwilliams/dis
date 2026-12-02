@@ -8,10 +8,13 @@ Scope {
     required property var screen
 
     property bool feedbackEnabled: true
+    property bool automaticFeedbackEnabled: false
     property bool active: false
     property int revision: 0
     property int duration: 1400
     property int manualRequestRevision: 0
+
+    signal workspaceChanged()
 
     readonly property var monitor: Hyprland.monitorFor(screen)
 
@@ -38,9 +41,14 @@ Scope {
 
     WorkspaceChangeDetector {
         screen: root.screen
-        detectionEnabled: root.feedbackEnabled
+        detectionEnabled: true
 
-        onChangeDetected: root.showFeedback()
+        onChangeDetected: {
+            root.workspaceChanged();
+
+            if (root.automaticFeedbackEnabled)
+                root.showFeedback();
+        }
     }
 
     Timer {
