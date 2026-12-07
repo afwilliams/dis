@@ -1,4 +1,7 @@
 import QtQuick
+import QtQuick.Controls
+import QtQml.Models
+import qs.ui.island
 
 Rectangle {
     id: root
@@ -6,11 +9,15 @@ Rectangle {
     required property int notificationId
     required property string appName
     required property string desktopEntry
+    required property string bluetoothIconName
+    required property string bluetoothDeviceName
     required property string summary
     required property string body
     required property real timestamp
+    required property string actionLabels
 
     signal dismissRequested(int notificationId)
+    signal actionRequested(int notificationId, int actionIndex)
 
     readonly property string timeLabel: {
         const date = new Date(timestamp);
@@ -32,12 +39,14 @@ Rectangle {
 
         appName: root.appName
         desktopEntry: root.desktopEntry
+        bluetoothIconName: root.bluetoothIconName
+        bluetoothDeviceName: root.bluetoothDeviceName
     }
 
     Item {
         anchors {
             left: appIcon.right
-            right: closeButton.left
+            right: actionButton.visible ? actionButton.left : closeButton.left
             top: parent.top
             bottom: parent.bottom
             leftMargin: 9
@@ -108,6 +117,41 @@ Rectangle {
             font.pixelSize: 10
             elide: Text.ElideRight
             textFormat: Text.PlainText
+        }
+    }
+
+    IslandActionButton {
+        id: actionButton
+
+        anchors.right: closeButton.left
+        anchors.verticalCenter: parent.verticalCenter
+        width: 26
+        text: "⋯"
+        visible: actionModel.count > 0
+        Accessible.name: "Acciones de la notificación"
+        onClicked: actionMenu.open()
+
+        Menu {
+            id: actionMenu
+
+            popupType: Popup.Item
+            x: actionButton.width - width
+
+            Instantiator {
+                id: actionModel
+                model: JSON.parse(root.actionLabels)
+
+                delegate: MenuItem {
+                    required property string modelData
+                    required property int index
+
+                    text: modelData
+                    onTriggered: root.actionRequested(root.notificationId, index)
+                }
+
+                onObjectAdded: (index, object) => actionMenu.insertItem(index, object)
+                onObjectRemoved: (index, object) => actionMenu.removeItem(object)
+            }
         }
     }
 

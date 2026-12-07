@@ -1,6 +1,8 @@
 import QtQuick
+import Quickshell.Bluetooth
 import qs.features.notificationFeedback
 import qs.features.status.battery
+import qs.features.status.bluetooth
 import qs.features.workspaceContext
 import qs.ui.island
 
@@ -11,6 +13,8 @@ IslandSurface {
     required property int notificationCount
     required property int notificationFeedbackRevision
 
+    signal wifiOpenRequested()
+    signal bluetoothOpenRequested()
     signal notificationToggleRequested()
 
     property bool previewCriticalBattery: false
@@ -18,6 +22,16 @@ IslandSurface {
     property real batteryReveal: 0
     property bool batteryRevealInitialized: false
 
+    readonly property int indicatorSpacing: 6
+    readonly property bool bluetoothEnabled: Bluetooth.defaultAdapter?.enabled ?? false
+    readonly property bool bluetoothConnected: {
+        for (const device of Bluetooth.devices.values) {
+            if (device.connected)
+                return true;
+        }
+
+        return false;
+    }
     readonly property bool batteryCritical: previewCriticalBattery
         || (batteryState.available
             && !batteryState.powerConnected
@@ -28,9 +42,10 @@ IslandSurface {
         ? 15
         : batteryState.percentage
 
-    implicitWidth: batteryVisible ? 170 : 156
+    implicitWidth: batteryVisible ? 202 : 188
     implicitHeight: 30
     contentPadding: 9
+    contentHorizontalPadding: 9
     cornerRadius: 12
     transform: Translate {
         x: notificationShake.offset
@@ -97,31 +112,43 @@ IslandSurface {
             spacing: 0
 
             MinimalWifiIndicator {
+                id: wifiIndicator
+
                 anchors.verticalCenter: parent.verticalCenter
                 width: implicitWidth
                 height: implicitHeight
+
+                onClicked: root.wifiOpenRequested()
             }
 
             Item {
-                visible: root.notificationCount > 0
-                width: 4
+                visible: wifiIndicator.visible
+                width: root.indicatorSpacing
                 height: 1
             }
 
-            NotificationDot {
+            BluetoothIcon {
                 anchors.verticalCenter: parent.verticalCenter
                 width: implicitWidth
                 height: implicitHeight
-                notificationCount: root.notificationCount
+                poweredOff: !root.bluetoothEnabled
+                bluetoothColor: root.bluetoothEnabled && root.bluetoothConnected
+                    ? "#7194c7" : "#9a9a9a"
 
-                onClicked: root.notificationToggleRequested()
+                MouseArea {
+                    anchors.fill: parent
+                    anchors.topMargin: -4
+                    anchors.bottomMargin: -4
+                    anchors.leftMargin: -3
+                    anchors.rightMargin: -2
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: root.bluetoothOpenRequested()
+                }
             }
 
             Item {
                 visible: root.batteryReveal > 0
-                width: root.batteryReveal * (
-                    8 + (root.notificationCount > 0 ? 6 : 4)
-                )
+                width: root.batteryReveal * (8 + root.indicatorSpacing)
                 height: 14
                 opacity: root.batteryReveal
                 scale: 0.8 + root.batteryReveal * 0.2
@@ -143,6 +170,21 @@ IslandSurface {
                         : "#69db7c"
                     charging: batteryState.powerConnected
                 }
+            }
+
+            Item {
+                visible: root.notificationCount > 0
+                width: root.indicatorSpacing
+                height: 1
+            }
+
+            NotificationDot {
+                anchors.verticalCenter: parent.verticalCenter
+                width: implicitWidth
+                height: implicitHeight
+                notificationCount: root.notificationCount
+
+                onClicked: root.notificationToggleRequested()
             }
         }
     }

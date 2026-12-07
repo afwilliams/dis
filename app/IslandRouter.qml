@@ -1,11 +1,12 @@
 import QtQuick
 import Quickshell.Hyprland
-import qs.features.chargingFeedback
 import qs.features.minimalStatus
 import qs.features.notificationCenter
 import qs.features.notificationPreview
 import qs.features.shortcutFeedback
 import qs.features.status
+import qs.features.status.bluetooth
+import qs.features.status.wifi
 import qs.features.workspaceFeedback
 import qs.ui.island
 
@@ -13,33 +14,52 @@ IslandTransition {
     id: root
 
     required property int activeIsland
-    required property real chargingPercentage
     required property int notificationCount
     required property int notificationFeedbackRevision
     required property var notificationModel
-    required property bool notificationVibrateOnly
+    required property bool notificationDoNotDisturb
     required property bool notificationPreviewActive
     required property var notificationPreview
+    required property WifiConnection wifiConnection
     required property int workspaceFeedbackRevision
     required property var screen
 
+    signal wifiOpenRequested()
+    signal wifiCloseRequested()
+    signal bluetoothOpenRequested()
+    signal bluetoothCloseRequested()
     signal notificationToggleRequested()
     signal notificationCloseRequested()
     signal notificationDismissRequested(int notificationId)
+    signal notificationActionRequested(int notificationId, int index)
     signal notificationClearRequested()
-    signal notificationVibrateOnlyToggled(bool checked)
+    signal notificationDoNotDisturbToggled(bool checked)
     signal notificationPreviewCloseRequested()
     signal notificationPreviewListRequested()
     signal workspaceChanged()
+    signal viewDismissRequested()
 
     readonly property var monitor: Hyprland.monitorFor(screen)
+    readonly property bool wifiPanelVisible: activeIsland
+        === IslandCoordinator.WifiNetworks && !!monitor && monitor.focused
+    readonly property bool bluetoothPanelVisible: activeIsland
+        === IslandCoordinator.BluetoothDevices && !!monitor && monitor.focused
+
+    compactComponent: minimalStatusComponent
+    onPendingDismissRequested: {
+        workspaceFeedback.dismiss();
+        root.viewDismissRequested();
+    }
 
     targetComponent: {
-        if (activeIsland === IslandCoordinator.ChargingFeedback)
-            return chargingFeedbackComponent;
-
         if (activeIsland === IslandCoordinator.ShortcutFeedback)
             return shortcutFeedbackComponent;
+
+        if (wifiPanelVisible)
+            return wifiNetworksComponent;
+
+        if (bluetoothPanelVisible)
+            return bluetoothDevicesComponent;
 
         if (activeIsland === IslandCoordinator.NotificationCenter
                 && monitor
@@ -54,7 +74,7 @@ IslandTransition {
         if (workspaceFeedback.active)
             return workspaceFeedbackComponent;
 
-        return minimalStatusComponent;
+        return compactComponent;
     }
 
     WorkspaceFeedbackController {
@@ -84,7 +104,28 @@ IslandTransition {
             notificationFeedbackRevision: root.notificationFeedbackRevision
             screen: root.screen
 
+            onWifiOpenRequested: root.wifiOpenRequested()
+            onBluetoothOpenRequested: root.bluetoothOpenRequested()
             onNotificationToggleRequested: root.notificationToggleRequested()
+        }
+    }
+
+    Component {
+        id: wifiNetworksComponent
+
+        WifiNetworksIsland {
+            active: root.wifiPanelVisible
+            connection: root.wifiConnection
+            onCloseRequested: root.wifiCloseRequested()
+        }
+    }
+
+    Component {
+        id: bluetoothDevicesComponent
+
+        BluetoothDevicesIsland {
+            active: root.bluetoothPanelVisible
+            onCloseRequested: root.bluetoothCloseRequested()
         }
     }
 
@@ -94,15 +135,18 @@ IslandTransition {
         NotificationCenterIsland {
             notificationModel: root.notificationModel
             pendingCount: root.notificationCount
-            vibrateOnly: root.notificationVibrateOnly
+            doNotDisturb: root.notificationDoNotDisturb
 
             onCloseRequested: root.notificationCloseRequested()
             onDismissRequested: notificationId => {
                 root.notificationDismissRequested(notificationId);
             }
+            onActionRequested: (notificationId, index) => {
+                root.notificationActionRequested(notificationId, index);
+            }
             onClearRequested: root.notificationClearRequested()
-            onVibrateOnlyToggled: checked => {
-                root.notificationVibrateOnlyToggled(checked);
+            onDoNotDisturbToggled: checked => {
+                root.notificationDoNotDisturbToggled(checked);
             }
         }
     }
@@ -122,14 +166,6 @@ IslandTransition {
         id: shortcutFeedbackComponent
 
         ShortcutFeedbackIsland {}
-    }
-
-    Component {
-        id: chargingFeedbackComponent
-
-        ChargingFeedbackIsland {
-            percentage: root.chargingPercentage
-        }
     }
 
     Component {

@@ -7,37 +7,22 @@ Scope {
     enum IslandId {
         Status,
         ShortcutFeedback,
-        ChargingFeedback,
-        NotificationCenter
+        NotificationCenter,
+        WifiNetworks,
+        BluetoothDevices
     }
 
     readonly property int defaultIsland: IslandCoordinator.Status
     property int activeIsland: defaultIsland
-    property int temporaryReturnIsland: defaultIsland
-    property real chargingPercentage: 0
+    readonly property bool panelOpen: activeIsland
+        === IslandCoordinator.NotificationCenter
+        || activeIsland === IslandCoordinator.WifiNetworks
+        || activeIsland === IslandCoordinator.BluetoothDevices
     property int workspaceFeedbackRevision: 0
     property int notificationFeedbackRevision: 0
 
-    function showTemporary(island: int, duration: int): void {
-        if (activeIsland !== island) {
-            temporaryReturnIsland = activeIsland
-                === IslandCoordinator.NotificationCenter
-                ? defaultIsland
-                : activeIsland;
-        }
-
-        activeIsland = island;
-        resetTimer.interval = duration;
-        resetTimer.restart();
-    }
-
-    function showChargingFeedback(percentage: real): void {
-        chargingPercentage = percentage;
-        showTemporary(IslandCoordinator.ChargingFeedback, 2400);
-    }
-
     function requestWorkspaceFeedback(): void {
-        closeNotificationCenter();
+        closePanel();
         workspaceFeedbackRevision += 1;
     }
 
@@ -46,12 +31,10 @@ Scope {
     }
 
     function toggle(island: int): void {
-        resetTimer.stop();
         activeIsland = activeIsland === island ? defaultIsland : island;
     }
 
     function show(island: int): void {
-        resetTimer.stop();
         activeIsland = island;
     }
 
@@ -59,18 +42,10 @@ Scope {
         activeIsland = defaultIsland;
     }
 
-    function closeNotificationCenter(): void {
-        if (activeIsland !== IslandCoordinator.NotificationCenter)
+    function closePanel(): void {
+        if (!panelOpen)
             return;
 
-        resetTimer.stop();
-        activeIsland = defaultIsland;
-        temporaryReturnIsland = defaultIsland;
-    }
-
-    Timer {
-        id: resetTimer
-
-        onTriggered: root.activeIsland = root.temporaryReturnIsland
+        restoreDefault();
     }
 }

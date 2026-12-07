@@ -19,6 +19,7 @@ isla de estado y una isla temporal activable mediante IPC.
 
 - Linux con Wayland.
 - Quickshell.
+- Para buscar dispositivos Bluetooth: BlueZ y Python 3 con PyGObject.
 
 ## Ejecución
 

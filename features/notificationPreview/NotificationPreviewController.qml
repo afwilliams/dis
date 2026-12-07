@@ -5,9 +5,8 @@ Scope {
     id: root
 
     property bool blocked: false
-    property bool notificationCenterOpen: false
+    property bool panelOpen: false
     property bool doNotDisturb: false
-    property bool vibrateOnly: false
     property bool active: false
     property var notification: ({})
     property string currentPayload: ""
@@ -37,7 +36,7 @@ Scope {
     }
 
     function request(payload: string): void {
-        if (doNotDisturb || vibrateOnly || notificationCenterOpen)
+        if (doNotDisturb || panelOpen)
             return;
 
         if (blocked) {
@@ -55,9 +54,20 @@ Scope {
         currentPayload = "";
     }
 
-    function openList(): void {
+    function dismiss(): void {
         pendingPayload = "";
         close();
+    }
+
+    function remove(notificationId: int): void {
+        if (pendingPayload && decode(pendingPayload)?.notificationId === notificationId)
+            pendingPayload = "";
+        if (active && notification.notificationId === notificationId)
+            close();
+    }
+
+    function openList(): void {
+        dismiss();
         listRequested();
     }
 
@@ -66,7 +76,7 @@ Scope {
             pendingPayload = currentPayload;
             close();
         } else if (!blocked && pendingPayload.length > 0
-                && !notificationCenterOpen
+                && !panelOpen
                 && !doNotDisturb) {
             const payload = pendingPayload;
             pendingPayload = "";
@@ -74,8 +84,8 @@ Scope {
         }
     }
 
-    onNotificationCenterOpenChanged: {
-        if (notificationCenterOpen) {
+    onPanelOpenChanged: {
+        if (panelOpen) {
             pendingPayload = "";
             close();
         }
@@ -83,13 +93,6 @@ Scope {
 
     onDoNotDisturbChanged: {
         if (doNotDisturb) {
-            pendingPayload = "";
-            close();
-        }
-    }
-
-    onVibrateOnlyChanged: {
-        if (vibrateOnly) {
             pendingPayload = "";
             close();
         }

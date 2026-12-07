@@ -8,12 +8,13 @@ Item {
     required property bool connecting
     required property real signalStrength
 
+    property bool signalOnly: false
     property color connectedColor: "#f5f5f5"
     property color disconnectedColor: "#686868"
     property real connectingProgress: 0
 
     readonly property int signalLevel: {
-        if (!connected)
+        if (!connected && !signalOnly)
             return 3;
         if (signalStrength < 0.2)
             return 0;
@@ -23,12 +24,13 @@ Item {
             return 2;
         return 3;
     }
-    readonly property color indicatorColor: connected
+    readonly property color indicatorColor: connected || signalOnly
         ? connectedColor
         : disconnectedColor
     readonly property bool disconnected: wifiOn
         && !connected
         && !connecting
+        && !signalOnly
 
     implicitWidth: 20
     implicitHeight: 16
@@ -42,6 +44,7 @@ Item {
         canvas.requestPaint();
     }
     onSignalLevelChanged: canvas.requestPaint()
+    onSignalOnlyChanged: canvas.requestPaint()
     onIndicatorColorChanged: canvas.requestPaint()
     onDisconnectedChanged: canvas.requestPaint()
     onConnectingProgressChanged: canvas.requestPaint()
@@ -144,10 +147,14 @@ Item {
                 drawDot(root.indicatorColor, 1);
 
                 for (let index = 0; index < radii.length; index++) {
-                    if (root.connected && index >= root.signalLevel)
+                    const inactive = index >= root.signalLevel;
+
+                    if (root.connected && inactive && !root.signalOnly)
                         continue;
 
-                    drawArc(index, root.indicatorColor, 1);
+                    const color = root.signalOnly && inactive
+                        ? root.disconnectedColor : root.indicatorColor;
+                    drawArc(index, color, 1);
                 }
             }
 

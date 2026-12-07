@@ -8,6 +8,7 @@ PanelWindow {
     readonly property int topMargin: 8
     readonly property int reservedHeight: 38
     readonly property int shadowMargin: 12
+    readonly property int animationHeight: 360
     property Component islandComponent
 
     signal dismissRequested()
@@ -18,7 +19,9 @@ PanelWindow {
         right: true
     }
 
-    implicitHeight: island.implicitHeight + topMargin + shadowMargin
+    // Reserve room for the panels without resizing the Wayland surface mid-animation.
+    implicitHeight: Math.max(animationHeight,
+        island.item?.surfaceHeight ?? island.implicitHeight) + topMargin + shadowMargin
     color: "transparent"
     aboveWindows: true
     exclusiveZone: reservedHeight
@@ -29,7 +32,10 @@ PanelWindow {
     Shortcut {
         sequence: "Escape"
         enabled: root.focusable
-        onActivated: root.dismissRequested()
+        onActivated: {
+            if (!island.item?.handleEscape?.())
+                root.dismissRequested();
+        }
     }
 
     HyprlandFocusGrab {
@@ -37,7 +43,7 @@ PanelWindow {
         active: root.focusable
 
         onCleared: {
-            if (root.focusable)
+            if (root.focusable && !island.item?.dismissPending?.())
                 root.dismissRequested();
         }
     }

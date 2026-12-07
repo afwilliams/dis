@@ -67,6 +67,8 @@ IslandSurface {
 
             appName: root.displayedNotification.appName ?? "Aplicación"
             desktopEntry: root.displayedNotification.desktopEntry ?? ""
+            bluetoothIconName: root.displayedNotification.bluetoothIconName ?? ""
+            bluetoothDeviceName: root.displayedNotification.bluetoothDeviceName ?? ""
         }
 
         Item {

@@ -27,16 +27,19 @@ Scope {
         resetTimer.restart();
     }
 
+    function dismiss(): void {
+        resetTimer.stop();
+        active = false;
+    }
+
     onManualRequestRevisionChanged: {
         if (manualRequestRevision > 0 && monitor && monitor.focused)
             showFeedback();
     }
 
     onFeedbackEnabledChanged: {
-        if (!feedbackEnabled) {
-            resetTimer.stop();
-            active = false;
-        }
+        if (!feedbackEnabled)
+            dismiss();
     }
 
     WorkspaceChangeDetector {

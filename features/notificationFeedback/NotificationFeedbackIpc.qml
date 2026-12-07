@@ -5,7 +5,6 @@ Scope {
     id: root
 
     signal triggerRequested()
-    signal notificationReceived(string payload)
 
     IpcHandler {
         target: "notificationFeedback"
@@ -14,8 +13,5 @@ Scope {
             root.triggerRequested();
         }
 
-        function receive(payload: string): void {
-            root.notificationReceived(payload);
-        }
     }
 }

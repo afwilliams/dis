@@ -2,7 +2,7 @@ import Quickshell
 import Quickshell.Io
 
 Scope {
-    property alias vibrateOnly: preferences.vibrateOnly
+    property alias doNotDisturb: preferences.doNotDisturb
 
     FileView {
         id: preferenceFile
@@ -18,7 +18,7 @@ Scope {
         JsonAdapter {
             id: preferences
 
-            property bool vibrateOnly: false
+            property bool doNotDisturb: false
         }
     }
 }

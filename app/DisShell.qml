@@ -1,9 +1,10 @@
 import Quickshell
-import qs.features.chargingFeedback
 import qs.features.notificationCenter
 import qs.features.notificationFeedback
 import qs.features.notificationPreview
 import qs.features.shortcutFeedback
+import qs.features.status.bluetooth
+import qs.features.status.wifi
 import qs.features.workspaceFeedback
 import qs.ui.island
 
@@ -29,56 +30,71 @@ ShellRoot {
     }
 
     NotificationFeedbackIpc {
-        onTriggerRequested: {
-            if (!notificationState.dnd)
-                islandCoordinator.requestNotificationFeedback();
-        }
-        onNotificationReceived: payload => {
-            notificationStore.receive(payload);
-
-            if (!notificationState.dnd) {
-                islandCoordinator.requestNotificationFeedback();
-                notificationPreviewController.request(payload);
-            }
-        }
+        onTriggerRequested: islandCoordinator.requestNotificationFeedback()
     }
 
     NotificationStore {
         id: notificationStore
+
+        onReceived: payload => {
+            if (notificationPreferences.doNotDisturb)
+                islandCoordinator.requestNotificationFeedback();
+            else
+                notificationPreviewController.request(payload);
+        }
+        onRemoved: notificationId => notificationPreviewController.remove(notificationId)
     }
 
     NotificationCenterIpc {
         onToggleRequested: {
             islandCoordinator.toggle(IslandCoordinator.NotificationCenter);
         }
+        onToggleDoNotDisturbRequested: {
+            notificationPreferences.doNotDisturb = !notificationPreferences.doNotDisturb;
+        }
     }
 
-    NotificationState {
-        id: notificationState
+    WifiNetworksIpc {
+        onToggleRequested: islandCoordinator.toggle(
+            IslandCoordinator.WifiNetworks
+        )
+    }
 
-        onStateUpdated: count => notificationStore.reconcileCount(count)
+    BluetoothDevicesIpc {
+        onToggleRequested: islandCoordinator.toggle(
+            IslandCoordinator.BluetoothDevices
+        )
+    }
+
+    BluetoothConnectionFeedback {
+        onDeviceConnected: devices => {
+            const device = devices.length === 1 ? devices[0] : null;
+            const iconName = device?.icon || "bluetooth";
+            Quickshell.execDetached([
+                "notify-send", "--app-name=Bluetooth",
+                `--icon=${iconName}`,
+                `--hint=string:x-dis-bluetooth-icon:${iconName}`,
+                `--hint=string:x-dis-bluetooth-device:${device?.name ?? ""}`,
+                "--",
+                device ? "Dispositivo Bluetooth conectado" : "Dispositivos Bluetooth conectados",
+                devices.map(connectedDevice => connectedDevice.name).join(", ")
+            ]);
+        }
+    }
+
+    WifiConnection {
+        id: wifiConnectionController
     }
 
     NotificationPreviewController {
         id: notificationPreviewController
 
-        blocked: islandCoordinator.activeIsland
-            === IslandCoordinator.ChargingFeedback
-            || islandCoordinator.activeIsland
-                === IslandCoordinator.ShortcutFeedback
-        notificationCenterOpen: islandCoordinator.activeIsland
-            === IslandCoordinator.NotificationCenter
-        doNotDisturb: notificationState.dnd
-        vibrateOnly: notificationPreferences.vibrateOnly
+        blocked: islandCoordinator.activeIsland === IslandCoordinator.ShortcutFeedback
+        panelOpen: islandCoordinator.panelOpen
+        doNotDisturb: notificationPreferences.doNotDisturb
 
         onListRequested: {
             islandCoordinator.show(IslandCoordinator.NotificationCenter);
-        }
-    }
-
-    ChargingFeedbackController {
-        onChargingStarted: percentage => {
-            islandCoordinator.showChargingFeedback(percentage);
         }
     }
 
@@ -89,19 +105,35 @@ ShellRoot {
             required property var modelData
 
             screen: modelData
-            onDismissRequested: islandCoordinator.closeNotificationCenter()
+            onDismissRequested: islandCoordinator.closePanel()
             islandComponent: IslandRouter {
                 activeIsland: islandCoordinator.activeIsland
-                chargingPercentage: islandCoordinator.chargingPercentage
-                notificationCount: notificationState.count
+                notificationCount: notificationStore.count
                 notificationFeedbackRevision: islandCoordinator.notificationFeedbackRevision
                 notificationModel: notificationStore.model
-                notificationVibrateOnly: notificationPreferences.vibrateOnly
+                notificationDoNotDisturb: notificationPreferences.doNotDisturb
                 notificationPreviewActive: notificationPreviewController.active
                 notificationPreview: notificationPreviewController.notification
+                wifiConnection: wifiConnectionController
                 workspaceFeedbackRevision: islandCoordinator.workspaceFeedbackRevision
                 screen: modelData
 
+                onWifiOpenRequested: {
+                    islandCoordinator.show(IslandCoordinator.WifiNetworks);
+                }
+                onWifiCloseRequested: {
+                    if (islandCoordinator.activeIsland
+                            === IslandCoordinator.WifiNetworks)
+                        islandCoordinator.closePanel();
+                }
+                onBluetoothOpenRequested: {
+                    islandCoordinator.show(IslandCoordinator.BluetoothDevices);
+                }
+                onBluetoothCloseRequested: {
+                    if (islandCoordinator.activeIsland
+                            === IslandCoordinator.BluetoothDevices)
+                        islandCoordinator.closePanel();
+                }
                 onNotificationToggleRequested: {
                     islandCoordinator.toggle(
                         IslandCoordinator.NotificationCenter
@@ -113,12 +145,16 @@ ShellRoot {
                 onNotificationDismissRequested: notificationId => {
                     notificationStore.dismiss(notificationId);
                 }
+                onNotificationActionRequested: (notificationId, index) => {
+                    notificationStore.invokeAction(notificationId, index);
+                }
                 onNotificationClearRequested: {
                     notificationStore.clearAll();
+                    notificationPreviewController.dismiss();
                     islandCoordinator.restoreDefault();
                 }
-                onNotificationVibrateOnlyToggled: checked => {
-                    notificationPreferences.vibrateOnly = checked;
+                onNotificationDoNotDisturbToggled: checked => {
+                    notificationPreferences.doNotDisturb = checked;
                 }
                 onNotificationPreviewCloseRequested: {
                     notificationPreviewController.close();
@@ -127,7 +163,11 @@ ShellRoot {
                     notificationPreviewController.openList();
                 }
                 onWorkspaceChanged: {
-                    islandCoordinator.closeNotificationCenter();
+                    islandCoordinator.closePanel();
+                }
+                onViewDismissRequested: {
+                    notificationPreviewController.dismiss();
+                    islandCoordinator.restoreDefault();
                 }
             }
         }

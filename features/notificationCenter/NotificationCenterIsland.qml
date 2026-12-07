@@ -6,12 +6,13 @@ IslandSurface {
 
     required property var notificationModel
     required property int pendingCount
-    required property bool vibrateOnly
+    required property bool doNotDisturb
 
     signal closeRequested()
     signal dismissRequested(int notificationId)
+    signal actionRequested(int notificationId, int actionIndex)
     signal clearRequested()
-    signal vibrateOnlyToggled(bool checked)
+    signal doNotDisturbToggled(bool checked)
 
     readonly property int visibleNotificationCount: Math.min(
         3,
@@ -111,7 +112,7 @@ IslandSurface {
                     verticalCenter: parent.verticalCenter
                 }
 
-                text: "Solo vibrar"
+                text: "No molestar"
                 color: "#b8b8b8"
                 font.pixelSize: 11
             }
@@ -122,8 +123,8 @@ IslandSurface {
                     verticalCenter: parent.verticalCenter
                 }
 
-                checked: root.vibrateOnly
-                onToggled: checked => root.vibrateOnlyToggled(checked)
+                checked: root.doNotDisturb
+                onToggled: checked => root.doNotDisturbToggled(checked)
             }
 
             Rectangle {
@@ -177,6 +178,9 @@ IslandSurface {
                     onDismissRequested: notificationId => {
                         root.dismissRequested(notificationId);
                     }
+                    onActionRequested: (notificationId, actionIndex) => {
+                        root.actionRequested(notificationId, actionIndex);
+                    }
                 }
             }
 
@@ -227,9 +231,7 @@ IslandSurface {
             Text {
                 anchors.centerIn: parent
                 width: parent.width
-                text: root.pendingCount > 0
-                    ? "Las notificaciones anteriores siguen en SwayNC"
-                    : "No hay notificaciones"
+                text: "No hay notificaciones"
                 color: "#777777"
                 font.pixelSize: 11
                 horizontalAlignment: Text.AlignHCenter

@@ -4,6 +4,8 @@ import qs.features.status.wifi
 Item {
     id: root
 
+    signal clicked()
+
     visible: wifiState.available
     implicitWidth: wifiIcon.implicitWidth
     implicitHeight: wifiIcon.implicitHeight
@@ -20,5 +22,13 @@ Item {
         connected: wifiState.connected
         connecting: wifiState.connecting
         signalStrength: wifiState.signalStrength
+    }
+
+    MouseArea {
+        anchors.fill: parent
+        anchors.topMargin: -4
+        anchors.bottomMargin: -4
+        cursorShape: Qt.PointingHandCursor
+        onClicked: root.clicked()
     }
 }

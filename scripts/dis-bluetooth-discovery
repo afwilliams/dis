@@ -1,0 +1,66 @@
+"""Report the BlueZ device paths seen by this discovery session."""
+
+import signal
+import sys
+
+from gi.repository import Gio, GLib, GLibUnix
+
+
+BLUEZ = "org.bluez"
+DEVICE = "org.bluez.Device1"
+ADAPTER = "org.bluez.Adapter1"
+ADVERTISEMENT_PROPERTIES = {"RSSI", "ManufacturerData", "ServiceData"}
+
+
+def discover(adapter_path):
+    bus = Gio.bus_get_sync(Gio.BusType.SYSTEM, None)
+    loop = GLib.MainLoop()
+    seen = set()
+
+    def adapter_call(method, arguments=None):
+        bus.call_sync(BLUEZ, adapter_path, ADAPTER, method, arguments, None,
+                      Gio.DBusCallFlags.NONE, 5000, None)
+
+    def report(path, properties):
+        if (path.startswith(adapter_path + "/dev_") and path not in seen
+                and ADVERTISEMENT_PROPERTIES.intersection(properties)):
+            seen.add(path)
+            print(path, flush=True)
+
+    def properties_changed(_bus, _sender, path, _interface, _member, parameters, _data):
+        _, properties, _ = parameters.unpack()
+        report(path, properties)
+
+    def interfaces_added(_bus, _sender, _path, _interface, _member, parameters, _data):
+        path, interfaces = parameters.unpack()
+        report(path, interfaces.get(DEVICE, {}))
+
+    def stop():
+        loop.quit()
+        return GLib.SOURCE_REMOVE
+
+    bus.signal_subscribe(BLUEZ, "org.freedesktop.DBus.Properties", "PropertiesChanged",
+                         None, DEVICE, Gio.DBusSignalFlags.NONE, properties_changed, None)
+    bus.signal_subscribe(BLUEZ, "org.freedesktop.DBus.ObjectManager", "InterfacesAdded",
+                         "/", None, Gio.DBusSignalFlags.NONE, interfaces_added, None)
+    GLibUnix.signal_add(GLib.PRIORITY_DEFAULT, signal.SIGTERM, stop)
+    GLibUnix.signal_add(GLib.PRIORITY_DEFAULT, signal.SIGINT, stop)
+
+    # Setting a filter also enables RSSI updates without the default delta threshold.
+    adapter_call("SetDiscoveryFilter", GLib.Variant("(a{sv})", ({
+        "Transport": GLib.Variant("s", "le"),
+        "DuplicateData": GLib.Variant("b", True),
+    },)))
+    adapter_call("StartDiscovery")
+    try:
+        loop.run()
+    finally:
+        adapter_call("StopDiscovery")
+
+
+if __name__ == "__main__":
+    try:
+        discover(sys.argv[1])
+    except GLib.Error as error:
+        print(error.message, file=sys.stderr)
+        sys.exit(1)

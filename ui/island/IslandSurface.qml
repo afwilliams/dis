@@ -5,7 +5,9 @@ Rectangle {
     id: root
 
     property Component contentComponent
+    readonly property alias contentItem: contentLoader.item
     property int contentPadding: 12
+    property int contentHorizontalPadding: contentPadding
     property real contentOpacity: 1
     property real cornerRadius: 14
     property bool requestsKeyboardFocus: false
@@ -27,10 +29,26 @@ Rectangle {
         shadowScale: 1.015
     }
 
-    Loader {
+    Item {
         anchors.fill: parent
-        anchors.margins: root.contentPadding
-        opacity: root.contentOpacity
-        sourceComponent: root.contentComponent
+        clip: root.requestsKeyboardFocus
+
+        Loader {
+            id: contentLoader
+
+            anchors {
+                top: parent.top
+                bottom: parent.bottom
+                horizontalCenter: parent.horizontalCenter
+                topMargin: root.contentPadding
+                bottomMargin: root.contentPadding
+            }
+
+            width: Math.max(0, Math.max(parent.width,
+                root.requestsKeyboardFocus ? root.implicitWidth : 0)
+                - 2 * root.contentHorizontalPadding)
+            opacity: root.contentOpacity
+            sourceComponent: root.contentComponent
+        }
     }
 }

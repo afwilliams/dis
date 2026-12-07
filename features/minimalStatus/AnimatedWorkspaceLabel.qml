@@ -61,7 +61,7 @@ Item {
         color: "#f5f5f5"
         font.pixelSize: 12
         font.weight: Font.Medium
-        horizontalAlignment: Text.AlignHCenter
+        horizontalAlignment: Text.AlignLeft
         verticalAlignment: Text.AlignVCenter
         opacity: 0
     }
@@ -74,7 +74,7 @@ Item {
         color: "#f5f5f5"
         font.pixelSize: 12
         font.weight: Font.Medium
-        horizontalAlignment: Text.AlignHCenter
+        horizontalAlignment: Text.AlignLeft
         verticalAlignment: Text.AlignVCenter
     }
 
