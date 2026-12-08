@@ -1,10 +1,10 @@
 import QtQuick
 import Quickshell
+import qs.features.keyboardShortcuts
 import qs.features.notificationCenter
 import qs.features.notificationFeedback
 import qs.features.notificationPreview
 import qs.features.session
-import qs.features.shortcutFeedback
 import qs.features.status.bluetooth
 import qs.features.status.wifi
 import qs.features.workspaceFeedback
@@ -46,12 +46,6 @@ ShellRoot {
 
     NotificationPreferences {
         id: notificationPreferences
-    }
-
-    ShortcutFeedbackIpc {
-        onToggleRequested: islandCoordinator.toggle(
-            IslandCoordinator.ShortcutFeedback
-        )
     }
 
     WorkspaceFeedbackIpc {
@@ -99,6 +93,10 @@ ShellRoot {
         onToggleRequested: islandCoordinator.toggle(IslandCoordinator.Session)
     }
 
+    KeyboardShortcutsIpc {
+        onToggleRequested: islandCoordinator.toggle(IslandCoordinator.KeyboardShortcuts)
+    }
+
     BluetoothConnectionFeedback {
         onDeviceConnected: devices => {
             const device = devices.length === 1 ? devices[0] : null;
@@ -122,7 +120,6 @@ ShellRoot {
     NotificationPreviewController {
         id: notificationPreviewController
 
-        blocked: islandCoordinator.activeIsland === IslandCoordinator.ShortcutFeedback
         panelOpen: islandCoordinator.panelOpen
         doNotDisturb: notificationPreferences.doNotDisturb
 
@@ -207,7 +204,7 @@ ShellRoot {
                 }
                 onNotificationClearRequested: {
                     notificationStore.clearAll();
-                    notificationPreviewController.dismiss();
+                    notificationPreviewController.close();
                     islandCoordinator.restoreDefault();
                 }
                 onNotificationDoNotDisturbToggled: checked => {
@@ -223,7 +220,7 @@ ShellRoot {
                     islandCoordinator.closePanel();
                 }
                 onViewDismissRequested: {
-                    notificationPreviewController.dismiss();
+                    notificationPreviewController.close();
                     islandCoordinator.restoreDefault();
                 }
             }

@@ -1,10 +1,10 @@
 import QtQuick
 import Quickshell.Hyprland
+import qs.features.keyboardShortcuts
 import qs.features.minimalStatus
 import qs.features.notificationCenter
 import qs.features.notificationPreview
 import qs.features.session
-import qs.features.shortcutFeedback
 import qs.features.status
 import qs.features.status.bluetooth
 import qs.features.status.wifi
@@ -50,6 +50,8 @@ IslandTransition {
         === IslandCoordinator.BluetoothDevices && !!monitor && monitor.focused
     readonly property bool sessionPanelVisible: activeIsland
         === IslandCoordinator.Session && !!monitor && monitor.focused
+    readonly property bool keyboardShortcutsPanelVisible: activeIsland
+        === IslandCoordinator.KeyboardShortcuts && !!monitor && monitor.focused
 
     compactComponent: minimalStatusComponent
     onPendingDismissRequested: {
@@ -58,9 +60,6 @@ IslandTransition {
     }
 
     targetComponent: {
-        if (activeIsland === IslandCoordinator.ShortcutFeedback)
-            return shortcutFeedbackComponent;
-
         if (wifiPanelVisible)
             return wifiNetworksComponent;
 
@@ -69,6 +68,9 @@ IslandTransition {
 
         if (sessionPanelVisible)
             return sessionComponent;
+
+        if (keyboardShortcutsPanelVisible)
+            return keyboardShortcutsComponent;
 
         if (activeIsland === IslandCoordinator.NotificationCenter
                 && monitor
@@ -150,6 +152,14 @@ IslandTransition {
     }
 
     Component {
+        id: keyboardShortcutsComponent
+
+        KeyboardShortcutsIsland {
+            active: root.keyboardShortcutsPanelVisible
+        }
+    }
+
+    Component {
         id: notificationCenterComponent
 
         NotificationCenterIsland {
@@ -180,12 +190,6 @@ IslandTransition {
             onCloseRequested: root.notificationPreviewCloseRequested()
             onListRequested: root.notificationPreviewListRequested()
         }
-    }
-
-    Component {
-        id: shortcutFeedbackComponent
-
-        ShortcutFeedbackIsland {}
     }
 
     Component {

@@ -6,11 +6,11 @@ Scope {
 
     enum IslandId {
         Status,
-        ShortcutFeedback,
         NotificationCenter,
         WifiNetworks,
         BluetoothDevices,
-        Session
+        Session,
+        KeyboardShortcuts
     }
 
     readonly property int defaultIsland: IslandCoordinator.Status
@@ -20,6 +20,7 @@ Scope {
         || activeIsland === IslandCoordinator.WifiNetworks
         || activeIsland === IslandCoordinator.BluetoothDevices
         || activeIsland === IslandCoordinator.Session
+        || activeIsland === IslandCoordinator.KeyboardShortcuts
     property int workspaceFeedbackRevision: 0
     property int notificationFeedbackRevision: 0
 

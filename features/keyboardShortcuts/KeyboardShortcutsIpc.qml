@@ -7,7 +7,7 @@ Scope {
     signal toggleRequested()
 
     IpcHandler {
-        target: "island"
+        target: "keyboardShortcuts"
 
         function toggle(): void {
             root.toggleRequested();

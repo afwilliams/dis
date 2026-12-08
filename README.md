@@ -3,8 +3,8 @@
 DIS es una shell gráfica modular construida con QML y Quickshell para entornos
 Wayland, inicialmente orientada a Hyprland.
 
-El proyecto se encuentra en desarrollo incremental. Actualmente incluye una
-isla de estado y una isla temporal activable mediante IPC.
+El proyecto se encuentra en desarrollo incremental. Incluye una isla de
+estado y paneles para notificaciones, Wi-Fi, Bluetooth, sesión y atajos de teclado.
 
 ## Estructura
 
@@ -31,17 +31,17 @@ quickshell -p .
 
 ## Control IPC
 
-Para alternar entre la isla predeterminada y la isla ampliada:
+Para abrir o cerrar la isla de atajos de teclado:
 
 ```sh
-quickshell ipc --path . call island toggle
+quickshell ipc --path . call keyboardShortcuts toggle
 ```
 
 Con una configuración Lua de Hyprland, el comando puede asociarse así:
 
 ```lua
 hl.bind(
-    mainMod .. " + I",
-    hl.dsp.exec_cmd("quickshell ipc --path /home/neo/zion/dis call island toggle")
+    mainMod .. " + H",
+    hl.dsp.exec_cmd("quickshell ipc --path /home/neo/zion/dis call keyboardShortcuts toggle")
 )
 ```
