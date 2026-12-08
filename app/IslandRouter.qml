@@ -1,5 +1,6 @@
 import QtQuick
 import Quickshell.Hyprland
+import qs.features.brightnessFeedback
 import qs.features.keyboardShortcuts
 import qs.features.minimalStatus
 import qs.features.notificationCenter
@@ -16,6 +17,7 @@ IslandTransition {
     id: root
 
     required property int activeIsland
+    required property BrightnessFeedbackController brightnessFeedback
     required property int notificationCount
     required property int notificationFeedbackRevision
     required property var notificationModel
@@ -84,11 +86,14 @@ IslandTransition {
                 && monitor.focused)
             return notificationPreviewComponent;
 
-        if (workspaceFeedback.active)
+        if (workspaceFeedback?.active ?? false)
             return workspaceFeedbackComponent;
 
-        if (volumeFeedback.active && monitor && monitor.focused)
+        if ((volumeFeedback?.active ?? false) && monitor && monitor.focused)
             return volumeFeedbackComponent;
+
+        if ((brightnessFeedback?.active ?? false) && monitor && monitor.focused)
+            return brightnessFeedbackComponent;
 
         return compactComponent;
     }
@@ -203,6 +208,14 @@ IslandTransition {
         VolumeFeedbackIsland {
             volumePercent: root.volumeFeedback.volumePercent
             muted: root.volumeFeedback.muted
+        }
+    }
+
+    Component {
+        id: brightnessFeedbackComponent
+
+        BrightnessFeedbackIsland {
+            brightnessPercent: root.brightnessFeedback.brightnessPercent
         }
     }
 

@@ -1,5 +1,6 @@
 import QtQuick
 import Quickshell
+import qs.features.brightnessFeedback
 import qs.features.keyboardShortcuts
 import qs.features.notificationCenter
 import qs.features.notificationFeedback
@@ -133,6 +134,14 @@ ShellRoot {
         id: volumeFeedbackController
 
         suppressed: islandCoordinator.panelOpen || notificationPreviewController.active
+        onActiveChanged: if (active) brightnessFeedbackController.dismiss()
+    }
+
+    BrightnessFeedbackController {
+        id: brightnessFeedbackController
+
+        suppressed: islandCoordinator.panelOpen || notificationPreviewController.active
+        onActiveChanged: if (active) volumeFeedbackController.dismiss()
     }
 
     Variants {
@@ -146,6 +155,7 @@ ShellRoot {
             onDismissRequested: islandCoordinator.closePanel()
             islandComponent: IslandRouter {
                 activeIsland: islandCoordinator.activeIsland
+                brightnessFeedback: brightnessFeedbackController
                 notificationCount: notificationStore.count
                 notificationFeedbackRevision: islandCoordinator.notificationFeedbackRevision
                 notificationModel: notificationStore.model
