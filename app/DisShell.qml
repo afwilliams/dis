@@ -7,6 +7,7 @@ import qs.features.notificationPreview
 import qs.features.session
 import qs.features.status.bluetooth
 import qs.features.status.wifi
+import qs.features.volumeFeedback
 import qs.features.workspaceFeedback
 import qs.ui.island
 
@@ -128,6 +129,12 @@ ShellRoot {
         }
     }
 
+    VolumeFeedbackController {
+        id: volumeFeedbackController
+
+        suppressed: islandCoordinator.panelOpen || notificationPreviewController.active
+    }
+
     Variants {
         model: Quickshell.screens
 
@@ -145,6 +152,7 @@ ShellRoot {
                 notificationDoNotDisturb: notificationPreferences.doNotDisturb
                 notificationPreviewActive: notificationPreviewController.active
                 notificationPreview: notificationPreviewController.notification
+                volumeFeedback: volumeFeedbackController
                 wifiConnection: wifiConnectionController
                 workspaceFeedbackRevision: islandCoordinator.workspaceFeedbackRevision
                 screen: modelData

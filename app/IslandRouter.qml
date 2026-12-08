@@ -8,6 +8,7 @@ import qs.features.session
 import qs.features.status
 import qs.features.status.bluetooth
 import qs.features.status.wifi
+import qs.features.volumeFeedback
 import qs.features.workspaceFeedback
 import qs.ui.island
 
@@ -21,6 +22,7 @@ IslandTransition {
     required property bool notificationDoNotDisturb
     required property bool notificationPreviewActive
     required property var notificationPreview
+    required property VolumeFeedbackController volumeFeedback
     required property WifiConnection wifiConnection
     required property int workspaceFeedbackRevision
     required property var screen
@@ -84,6 +86,9 @@ IslandTransition {
 
         if (workspaceFeedback.active)
             return workspaceFeedbackComponent;
+
+        if (volumeFeedback.active && monitor && monitor.focused)
+            return volumeFeedbackComponent;
 
         return compactComponent;
     }
@@ -189,6 +194,15 @@ IslandTransition {
 
             onCloseRequested: root.notificationPreviewCloseRequested()
             onListRequested: root.notificationPreviewListRequested()
+        }
+    }
+
+    Component {
+        id: volumeFeedbackComponent
+
+        VolumeFeedbackIsland {
+            volumePercent: root.volumeFeedback.volumePercent
+            muted: root.volumeFeedback.muted
         }
     }
 
