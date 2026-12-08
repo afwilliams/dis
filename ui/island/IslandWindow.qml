@@ -10,6 +10,7 @@ PanelWindow {
     readonly property int shadowMargin: 12
     readonly property int animationHeight: 360
     property Component islandComponent
+    property real startupProgress: 1
 
     signal dismissRequested()
 
@@ -59,11 +60,13 @@ PanelWindow {
         anchors {
             top: parent.top
             horizontalCenter: parent.horizontalCenter
-            topMargin: root.topMargin
+            topMargin: root.topMargin - (1 - root.startupProgress)
+                * (root.topMargin + island.height + root.shadowMargin)
         }
 
         width: implicitWidth
         height: implicitHeight
+        opacity: root.startupProgress
         sourceComponent: root.islandComponent
     }
 }

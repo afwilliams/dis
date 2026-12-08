@@ -9,7 +9,8 @@ Scope {
         ShortcutFeedback,
         NotificationCenter,
         WifiNetworks,
-        BluetoothDevices
+        BluetoothDevices,
+        Session
     }
 
     readonly property int defaultIsland: IslandCoordinator.Status
@@ -18,6 +19,7 @@ Scope {
         === IslandCoordinator.NotificationCenter
         || activeIsland === IslandCoordinator.WifiNetworks
         || activeIsland === IslandCoordinator.BluetoothDevices
+        || activeIsland === IslandCoordinator.Session
     property int workspaceFeedbackRevision: 0
     property int notificationFeedbackRevision: 0
 

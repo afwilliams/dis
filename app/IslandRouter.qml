@@ -3,6 +3,7 @@ import Quickshell.Hyprland
 import qs.features.minimalStatus
 import qs.features.notificationCenter
 import qs.features.notificationPreview
+import qs.features.session
 import qs.features.shortcutFeedback
 import qs.features.status
 import qs.features.status.bluetooth
@@ -28,6 +29,9 @@ IslandTransition {
     signal wifiCloseRequested()
     signal bluetoothOpenRequested()
     signal bluetoothCloseRequested()
+    signal sessionLockRequested()
+    signal sessionSuspendRequested()
+    signal sessionEndRequested(string action)
     signal notificationToggleRequested()
     signal notificationCloseRequested()
     signal notificationDismissRequested(int notificationId)
@@ -44,6 +48,8 @@ IslandTransition {
         === IslandCoordinator.WifiNetworks && !!monitor && monitor.focused
     readonly property bool bluetoothPanelVisible: activeIsland
         === IslandCoordinator.BluetoothDevices && !!monitor && monitor.focused
+    readonly property bool sessionPanelVisible: activeIsland
+        === IslandCoordinator.Session && !!monitor && monitor.focused
 
     compactComponent: minimalStatusComponent
     onPendingDismissRequested: {
@@ -60,6 +66,9 @@ IslandTransition {
 
         if (bluetoothPanelVisible)
             return bluetoothDevicesComponent;
+
+        if (sessionPanelVisible)
+            return sessionComponent;
 
         if (activeIsland === IslandCoordinator.NotificationCenter
                 && monitor
@@ -126,6 +135,17 @@ IslandTransition {
         BluetoothDevicesIsland {
             active: root.bluetoothPanelVisible
             onCloseRequested: root.bluetoothCloseRequested()
+        }
+    }
+
+    Component {
+        id: sessionComponent
+
+        SessionIsland {
+            active: root.sessionPanelVisible
+            onLockRequested: root.sessionLockRequested()
+            onSuspendRequested: root.sessionSuspendRequested()
+            onEndSessionRequested: action => root.sessionEndRequested(action)
         }
     }
 

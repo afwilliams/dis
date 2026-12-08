@@ -1,7 +1,9 @@
+import QtQuick
 import Quickshell
 import qs.features.notificationCenter
 import qs.features.notificationFeedback
 import qs.features.notificationPreview
+import qs.features.session
 import qs.features.shortcutFeedback
 import qs.features.status.bluetooth
 import qs.features.status.wifi
@@ -10,6 +12,33 @@ import qs.ui.island
 
 ShellRoot {
     id: root
+
+    property real startupProgress: 0
+
+    PersistentProperties {
+        reloadableId: "islandStartup"
+        property bool started: false
+
+        onLoaded: {
+            if (started) {
+                root.startupProgress = 1;
+            } else {
+                started = true;
+                startupAnimation.start();
+            }
+        }
+    }
+
+    NumberAnimation {
+        id: startupAnimation
+
+        target: root
+        property: "startupProgress"
+        from: 0
+        to: 1
+        duration: 280
+        easing.type: Easing.OutCubic
+    }
 
     IslandCoordinator {
         id: islandCoordinator
@@ -66,6 +95,10 @@ ShellRoot {
         )
     }
 
+    SessionIpc {
+        onToggleRequested: islandCoordinator.toggle(IslandCoordinator.Session)
+    }
+
     BluetoothConnectionFeedback {
         onDeviceConnected: devices => {
             const device = devices.length === 1 ? devices[0] : null;
@@ -105,6 +138,7 @@ ShellRoot {
             required property var modelData
 
             screen: modelData
+            startupProgress: root.startupProgress
             onDismissRequested: islandCoordinator.closePanel()
             islandComponent: IslandRouter {
                 activeIsland: islandCoordinator.activeIsland
@@ -133,6 +167,29 @@ ShellRoot {
                     if (islandCoordinator.activeIsland
                             === IslandCoordinator.BluetoothDevices)
                         islandCoordinator.closePanel();
+                }
+                onSessionLockRequested: {
+                    islandCoordinator.closePanel();
+                    Quickshell.execDetached(["hyprlock"]);
+                }
+                onSessionSuspendRequested: {
+                    islandCoordinator.closePanel();
+                    Quickshell.execDetached(["bash", Quickshell.shellPath("scripts/dis-suspend")]);
+                }
+                onSessionEndRequested: action => {
+                    islandCoordinator.closePanel();
+                    switch (action) {
+                    case "logout":
+                        Quickshell.execDetached(["sh", "-c",
+                            "if command -v hyprshutdown >/dev/null; then exec hyprshutdown; fi; exec hyprctl dispatch 'hl.dsp.exit()'"]);
+                        break;
+                    case "reboot":
+                        Quickshell.execDetached(["systemctl", "reboot"]);
+                        break;
+                    case "poweroff":
+                        Quickshell.execDetached(["systemctl", "poweroff"]);
+                        break;
+                    }
                 }
                 onNotificationToggleRequested: {
                     islandCoordinator.toggle(

@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+
+fail() {
+    printf '%s\n' "$1" >&2
+    notify-send --app-name=DIS "No se pudo suspender" "$1"
+    exit 1
+}
+
+lock_state=$(hyprctl locked) || fail "No se pudo consultar el bloqueo de Hyprland."
+if [[ "$lock_state" == false ]]; then
+    hyprlock &
+    locker_pid=$!
+
+    for ((attempt = 0; attempt < 40; attempt++)); do
+        lock_state=$(hyprctl locked) || fail "No se pudo consultar el bloqueo de Hyprland."
+        [[ "$lock_state" == true ]] && break
+        kill -0 "$locker_pid" 2>/dev/null || break
+        sleep 0.1
+    done
+fi
+
+[[ "$lock_state" == true ]] || fail "Hyprland no confirmó que la pantalla esté bloqueada."
+systemctl suspend || fail "El sistema rechazó la solicitud de suspensión."
