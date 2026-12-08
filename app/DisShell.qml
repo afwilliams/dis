@@ -1,5 +1,6 @@
 import QtQuick
 import Quickshell
+import qs.features.audioOutput
 import qs.features.brightnessFeedback
 import qs.features.keyboardShortcuts
 import qs.features.notificationCenter
@@ -89,6 +90,10 @@ ShellRoot {
         onToggleRequested: islandCoordinator.toggle(
             IslandCoordinator.BluetoothDevices
         )
+    }
+
+    AudioOutputIpc {
+        onToggleRequested: islandCoordinator.toggle(IslandCoordinator.AudioOutput)
     }
 
     SessionIpc {
@@ -181,6 +186,11 @@ ShellRoot {
                 onBluetoothCloseRequested: {
                     if (islandCoordinator.activeIsland
                             === IslandCoordinator.BluetoothDevices)
+                        islandCoordinator.closePanel();
+                }
+                onAudioOutputCloseRequested: {
+                    if (islandCoordinator.activeIsland
+                            === IslandCoordinator.AudioOutput)
                         islandCoordinator.closePanel();
                 }
                 onSessionLockRequested: {

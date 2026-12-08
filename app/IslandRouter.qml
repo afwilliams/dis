@@ -1,5 +1,6 @@
 import QtQuick
 import Quickshell.Hyprland
+import qs.features.audioOutput
 import qs.features.brightnessFeedback
 import qs.features.keyboardShortcuts
 import qs.features.minimalStatus
@@ -33,6 +34,7 @@ IslandTransition {
     signal wifiCloseRequested()
     signal bluetoothOpenRequested()
     signal bluetoothCloseRequested()
+    signal audioOutputCloseRequested()
     signal sessionLockRequested()
     signal sessionSuspendRequested()
     signal sessionEndRequested(string action)
@@ -52,6 +54,8 @@ IslandTransition {
         === IslandCoordinator.WifiNetworks && !!monitor && monitor.focused
     readonly property bool bluetoothPanelVisible: activeIsland
         === IslandCoordinator.BluetoothDevices && !!monitor && monitor.focused
+    readonly property bool audioOutputPanelVisible: activeIsland
+        === IslandCoordinator.AudioOutput && !!monitor && monitor.focused
     readonly property bool sessionPanelVisible: activeIsland
         === IslandCoordinator.Session && !!monitor && monitor.focused
     readonly property bool keyboardShortcutsPanelVisible: activeIsland
@@ -69,6 +73,9 @@ IslandTransition {
 
         if (bluetoothPanelVisible)
             return bluetoothDevicesComponent;
+
+        if (audioOutputPanelVisible)
+            return audioOutputComponent;
 
         if (sessionPanelVisible)
             return sessionComponent;
@@ -147,6 +154,16 @@ IslandTransition {
         BluetoothDevicesIsland {
             active: root.bluetoothPanelVisible
             onCloseRequested: root.bluetoothCloseRequested()
+        }
+    }
+
+    Component {
+        id: audioOutputComponent
+
+        AudioOutputIsland {
+            active: root.audioOutputPanelVisible
+            volumeFeedback: root.volumeFeedback
+            onCloseRequested: root.audioOutputCloseRequested()
         }
     }
 
