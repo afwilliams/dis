@@ -3,6 +3,7 @@ import Quickshell
 import qs.features.applicationLauncher
 import qs.features.audioOutput
 import qs.features.brightnessFeedback
+import qs.features.calendar
 import qs.features.keyboardShortcuts
 import qs.features.mediaPlayback
 import qs.features.microphoneFeedback
@@ -102,6 +103,10 @@ ShellRoot {
 
     ApplicationLauncherIpc {
         onToggleRequested: islandCoordinator.toggle(IslandCoordinator.ApplicationLauncher)
+    }
+
+    CalendarIpc {
+        onToggleRequested: islandCoordinator.toggle(IslandCoordinator.Calendar)
     }
 
     MediaPlaybackController {
