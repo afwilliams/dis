@@ -60,13 +60,14 @@ PanelWindow {
         anchors {
             top: parent.top
             horizontalCenter: parent.horizontalCenter
-            topMargin: root.topMargin - (1 - root.startupProgress)
-                * (root.topMargin + island.height + root.shadowMargin)
+        topMargin: root.topMargin - (1 - root.startupProgress)
+            * (root.topMargin + island.height + root.shadowMargin)
         }
 
         width: implicitWidth
         height: implicitHeight
-        opacity: root.startupProgress
+        opacity: Math.max(0, Math.min(1, root.startupProgress))
+        scale: 0.92 + root.startupProgress * 0.08
         sourceComponent: root.islandComponent
     }
 }

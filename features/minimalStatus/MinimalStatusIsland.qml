@@ -1,5 +1,6 @@
 import QtQuick
 import Quickshell.Bluetooth
+import qs.features.mediaPlayback
 import qs.features.notificationFeedback
 import qs.features.status.battery
 import qs.features.status.bluetooth
@@ -12,9 +13,11 @@ IslandSurface {
     required property var screen
     required property int notificationCount
     required property int notificationFeedbackRevision
+    required property MediaPlaybackController mediaPlayback
 
     signal wifiOpenRequested()
     signal bluetoothOpenRequested()
+    signal mediaOpenRequested()
     signal notificationToggleRequested()
 
     property bool previewCriticalBattery: false
@@ -41,8 +44,25 @@ IslandSurface {
     readonly property real displayedBatteryPercentage: previewCriticalBattery
         ? 15
         : batteryState.percentage
+    readonly property real requiredContentWidth: {
+        const content = contentItem;
+        const clockWidth = content?.clockWidth ?? 0;
+        const mediaIndicatorWidth = content?.mediaIndicatorWidth ?? 0;
+        const centerGap = 12;
+        const rightGroup = content?.indicatorGroupWidth ?? 0;
+        const leftWorkspace = content?.workspaceLabelWidth ?? 16;
+        const mediaStretch = mediaIndicatorWidth > 0 ? indicatorSpacing * 2 : 0;
+        const minimumWidth = (batteryVisible ? 218 : 204) + mediaStretch
+            - 2 * contentHorizontalPadding;
 
-    implicitWidth: batteryVisible ? 202 : 188
+        return Math.max(
+            minimumWidth,
+            2 * (rightGroup + clockWidth / 2 + centerGap + mediaIndicatorWidth),
+            2 * (leftWorkspace + clockWidth / 2 + centerGap)
+        );
+    }
+
+    implicitWidth: requiredContentWidth + 2 * contentHorizontalPadding
     implicitHeight: 30
     contentPadding: 9
     contentHorizontalPadding: 9
@@ -82,6 +102,12 @@ IslandSurface {
     }
 
     contentComponent: Item {
+        readonly property real indicatorGroupWidth: indicatorGroup.implicitWidth
+        readonly property real workspaceLabelWidth: workspaceLabel.implicitWidth
+        readonly property real clockWidth: clockDisplay.implicitWidth
+        readonly property real mediaIndicatorWidth: mediaIndicator.visible
+            ? root.indicatorSpacing + mediaIndicator.implicitWidth : 0
+
         WorkspaceContextState {
             id: workspaceState
 
@@ -89,6 +115,8 @@ IslandSurface {
         }
 
         AnimatedWorkspaceLabel {
+            id: workspaceLabel
+
             anchors {
                 left: parent.left
                 verticalCenter: parent.verticalCenter
@@ -100,10 +128,29 @@ IslandSurface {
         }
 
         MinimalClockDisplay {
+            id: clockDisplay
+
             anchors.centerIn: parent
         }
 
+        MediaPlaybackIndicator {
+            id: mediaIndicator
+
+            anchors {
+                left: clockDisplay.right
+                leftMargin: root.indicatorSpacing
+                verticalCenter: clockDisplay.verticalCenter
+            }
+
+            width: implicitWidth
+            height: implicitHeight
+            controller: root.mediaPlayback
+            onClicked: root.mediaOpenRequested()
+        }
+
         Row {
+            id: indicatorGroup
+
             anchors {
                 right: parent.right
                 verticalCenter: parent.verticalCenter
@@ -186,6 +233,7 @@ IslandSurface {
 
                 onClicked: root.notificationToggleRequested()
             }
+
         }
     }
 

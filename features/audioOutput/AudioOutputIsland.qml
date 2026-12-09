@@ -15,7 +15,7 @@ IslandSurface {
     readonly property var outputSinks: {
         const sinks = [];
         for (const node of Pipewire.nodes.values) {
-            if (node.isSink && !node.isStream && node.ready)
+            if (node.isSink && !node.isStream && node.audio)
                 sinks.push(node);
         }
         sinks.sort((left, right) =>
@@ -34,7 +34,7 @@ IslandSurface {
     }
 
     function selectOutput(node): void {
-        if (!node || !node.isSink || node.isStream)
+        if (!outputSinks.includes(node))
             return;
 
         Pipewire.preferredDefaultAudioSink = node;

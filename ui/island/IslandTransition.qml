@@ -31,6 +31,7 @@ Item {
     property bool returningToCompact: false
     property bool retainPanelFocus: false
     property real contentOpacity: 1
+    property real contentScale: 1
     property bool initialized: false
     property bool dimensionsFrozen: false
     property real frozenWidth: 0
@@ -128,6 +129,7 @@ Item {
 
         anchors.fill: parent
         sourceComponent: root.displayedComponent
+        scale: root.contentScale
 
         onLoaded: {
             if (!root.initialized)
@@ -146,31 +148,54 @@ Item {
                 root.updateTransition();
         }
 
-        NumberAnimation {
-            target: root
-            property: "contentOpacity"
-            to: 0
-            duration: 90
-            easing.type: Easing.InOutQuad
+        ParallelAnimation {
+            NumberAnimation {
+                target: root
+                property: "contentOpacity"
+                to: 0
+                duration: 85
+                easing.type: Easing.InOutQuad
+            }
+
+            NumberAnimation {
+                target: root
+                property: "contentScale"
+                to: 0.95
+                duration: 85
+                easing.type: Easing.InCubic
+            }
         }
 
         ScriptAction {
             script: {
                 root.displayedComponent = root.stepComponent;
+                root.contentScale = 0.92;
                 Qt.callLater(root.releaseDimensions);
             }
         }
 
         PauseAnimation {
-            duration: 70
+            duration: 35
         }
 
-        NumberAnimation {
-            target: root
-            property: "contentOpacity"
-            to: 1
-            duration: 180
-            easing.type: Easing.InOutQuad
+        ParallelAnimation {
+            NumberAnimation {
+                target: root
+                property: "contentOpacity"
+                to: 1
+                duration: 190
+                easing.type: Easing.OutCubic
+            }
+
+            NumberAnimation {
+                target: root
+                property: "contentScale"
+                from: 0.92
+                to: 1
+                duration: 320
+                easing.type: Easing.OutBack
+                easing.overshoot: 1.55
+            }
         }
     }
 }

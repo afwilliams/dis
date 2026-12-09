@@ -3,7 +3,9 @@ import Quickshell.Hyprland
 import qs.features.audioOutput
 import qs.features.brightnessFeedback
 import qs.features.keyboardShortcuts
+import qs.features.mediaPlayback
 import qs.features.minimalStatus
+import qs.features.microphoneFeedback
 import qs.features.notificationCenter
 import qs.features.notificationPreview
 import qs.features.session
@@ -19,6 +21,8 @@ IslandTransition {
 
     required property int activeIsland
     required property BrightnessFeedbackController brightnessFeedback
+    required property MicrophoneFeedbackController microphoneFeedback
+    required property MediaPlaybackController mediaPlayback
     required property int notificationCount
     required property int notificationFeedbackRevision
     required property var notificationModel
@@ -35,6 +39,8 @@ IslandTransition {
     signal bluetoothOpenRequested()
     signal bluetoothCloseRequested()
     signal audioOutputCloseRequested()
+    signal mediaPlaybackOpenRequested()
+    signal mediaPlaybackCloseRequested()
     signal sessionLockRequested()
     signal sessionSuspendRequested()
     signal sessionEndRequested(string action)
@@ -56,6 +62,8 @@ IslandTransition {
         === IslandCoordinator.BluetoothDevices && !!monitor && monitor.focused
     readonly property bool audioOutputPanelVisible: activeIsland
         === IslandCoordinator.AudioOutput && !!monitor && monitor.focused
+    readonly property bool mediaPlaybackPanelVisible: activeIsland
+        === IslandCoordinator.MediaPlayback && !!monitor && monitor.focused
     readonly property bool sessionPanelVisible: activeIsland
         === IslandCoordinator.Session && !!monitor && monitor.focused
     readonly property bool keyboardShortcutsPanelVisible: activeIsland
@@ -76,6 +84,9 @@ IslandTransition {
 
         if (audioOutputPanelVisible)
             return audioOutputComponent;
+
+        if (mediaPlaybackPanelVisible)
+            return mediaPanelComponent;
 
         if (sessionPanelVisible)
             return sessionComponent;
@@ -101,6 +112,9 @@ IslandTransition {
 
         if ((brightnessFeedback?.active ?? false) && monitor && monitor.focused)
             return brightnessFeedbackComponent;
+
+        if ((microphoneFeedback?.active ?? false) && monitor && monitor.focused)
+            return microphoneFeedbackComponent;
 
         return compactComponent;
     }
@@ -130,10 +144,12 @@ IslandTransition {
         MinimalStatusIsland {
             notificationCount: root.notificationCount
             notificationFeedbackRevision: root.notificationFeedbackRevision
+            mediaPlayback: root.mediaPlayback
             screen: root.screen
 
             onWifiOpenRequested: root.wifiOpenRequested()
             onBluetoothOpenRequested: root.bluetoothOpenRequested()
+            onMediaOpenRequested: root.mediaPlaybackOpenRequested()
             onNotificationToggleRequested: root.notificationToggleRequested()
         }
     }
@@ -164,6 +180,16 @@ IslandTransition {
             active: root.audioOutputPanelVisible
             volumeFeedback: root.volumeFeedback
             onCloseRequested: root.audioOutputCloseRequested()
+        }
+    }
+
+    Component {
+        id: mediaPanelComponent
+
+        MediaIsland {
+            active: root.mediaPlaybackPanelVisible
+            controller: root.mediaPlayback
+            onCloseRequested: root.mediaPlaybackCloseRequested()
         }
     }
 
@@ -233,6 +259,14 @@ IslandTransition {
 
         BrightnessFeedbackIsland {
             brightnessPercent: root.brightnessFeedback.brightnessPercent
+        }
+    }
+
+    Component {
+        id: microphoneFeedbackComponent
+
+        MicrophoneFeedbackIsland {
+            muted: root.microphoneFeedback.muted
         }
     }
 

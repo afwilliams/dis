@@ -10,6 +10,7 @@ Scope {
         WifiNetworks,
         BluetoothDevices,
         AudioOutput,
+        MediaPlayback,
         Session,
         KeyboardShortcuts
     }
@@ -21,6 +22,7 @@ Scope {
         || activeIsland === IslandCoordinator.WifiNetworks
         || activeIsland === IslandCoordinator.BluetoothDevices
         || activeIsland === IslandCoordinator.AudioOutput
+        || activeIsland === IslandCoordinator.MediaPlayback
         || activeIsland === IslandCoordinator.Session
         || activeIsland === IslandCoordinator.KeyboardShortcuts
     property int workspaceFeedbackRevision: 0

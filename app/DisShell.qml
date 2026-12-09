@@ -3,6 +3,8 @@ import Quickshell
 import qs.features.audioOutput
 import qs.features.brightnessFeedback
 import qs.features.keyboardShortcuts
+import qs.features.mediaPlayback
+import qs.features.microphoneFeedback
 import qs.features.notificationCenter
 import qs.features.notificationFeedback
 import qs.features.notificationPreview
@@ -39,8 +41,9 @@ ShellRoot {
         property: "startupProgress"
         from: 0
         to: 1
-        duration: 280
-        easing.type: Easing.OutCubic
+        duration: 360
+        easing.type: Easing.OutBack
+        easing.overshoot: 1.35
     }
 
     IslandCoordinator {
@@ -96,6 +99,13 @@ ShellRoot {
         onToggleRequested: islandCoordinator.toggle(IslandCoordinator.AudioOutput)
     }
 
+    MediaPlaybackController {
+        id: mediaPlaybackController
+
+        outputMuted: volumeFeedbackController.muted
+        outputVolumePercent: volumeFeedbackController.volumePercent
+    }
+
     SessionIpc {
         onToggleRequested: islandCoordinator.toggle(IslandCoordinator.Session)
     }
@@ -139,14 +149,36 @@ ShellRoot {
         id: volumeFeedbackController
 
         suppressed: islandCoordinator.panelOpen || notificationPreviewController.active
-        onActiveChanged: if (active) brightnessFeedbackController.dismiss()
+                onActiveChanged: {
+            if (active) {
+                brightnessFeedbackController.dismiss();
+                microphoneFeedbackController.dismiss();
+            }
+                }
     }
 
     BrightnessFeedbackController {
         id: brightnessFeedbackController
 
         suppressed: islandCoordinator.panelOpen || notificationPreviewController.active
-        onActiveChanged: if (active) volumeFeedbackController.dismiss()
+        onActiveChanged: {
+            if (active) {
+                volumeFeedbackController.dismiss();
+                microphoneFeedbackController.dismiss();
+            }
+        }
+    }
+
+    MicrophoneFeedbackController {
+        id: microphoneFeedbackController
+
+        suppressed: islandCoordinator.panelOpen || notificationPreviewController.active
+        onActiveChanged: {
+            if (active) {
+                volumeFeedbackController.dismiss();
+                brightnessFeedbackController.dismiss();
+            }
+        }
     }
 
     Variants {
@@ -161,6 +193,8 @@ ShellRoot {
             islandComponent: IslandRouter {
                 activeIsland: islandCoordinator.activeIsland
                 brightnessFeedback: brightnessFeedbackController
+                microphoneFeedback: microphoneFeedbackController
+                mediaPlayback: mediaPlaybackController
                 notificationCount: notificationStore.count
                 notificationFeedbackRevision: islandCoordinator.notificationFeedbackRevision
                 notificationModel: notificationStore.model
@@ -191,6 +225,14 @@ ShellRoot {
                 onAudioOutputCloseRequested: {
                     if (islandCoordinator.activeIsland
                             === IslandCoordinator.AudioOutput)
+                        islandCoordinator.closePanel();
+                }
+                onMediaPlaybackOpenRequested: {
+                    islandCoordinator.show(IslandCoordinator.MediaPlayback);
+                }
+                onMediaPlaybackCloseRequested: {
+                    if (islandCoordinator.activeIsland
+                            === IslandCoordinator.MediaPlayback)
                         islandCoordinator.closePanel();
                 }
                 onSessionLockRequested: {
