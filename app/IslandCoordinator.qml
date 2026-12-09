@@ -12,7 +12,9 @@ Scope {
         AudioOutput,
         MediaPlayback,
         Session,
-        KeyboardShortcuts
+        KeyboardShortcuts,
+        ApplicationLauncher,
+        Calendar
     }
 
     readonly property int defaultIsland: IslandCoordinator.Status
@@ -25,6 +27,8 @@ Scope {
         || activeIsland === IslandCoordinator.MediaPlayback
         || activeIsland === IslandCoordinator.Session
         || activeIsland === IslandCoordinator.KeyboardShortcuts
+        || activeIsland === IslandCoordinator.ApplicationLauncher
+        || activeIsland === IslandCoordinator.Calendar
     property int workspaceFeedbackRevision: 0
     property int notificationFeedbackRevision: 0
 

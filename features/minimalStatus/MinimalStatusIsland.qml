@@ -17,6 +17,7 @@ IslandSurface {
 
     signal wifiOpenRequested()
     signal bluetoothOpenRequested()
+    signal calendarOpenRequested()
     signal mediaOpenRequested()
     signal notificationToggleRequested()
 
@@ -48,11 +49,11 @@ IslandSurface {
         const content = contentItem;
         const clockWidth = content?.clockWidth ?? 0;
         const mediaIndicatorWidth = content?.mediaIndicatorWidth ?? 0;
-        const centerGap = 12;
+        const centerGap = 20;
         const rightGroup = content?.indicatorGroupWidth ?? 0;
         const leftWorkspace = content?.workspaceLabelWidth ?? 16;
         const mediaStretch = mediaIndicatorWidth > 0 ? indicatorSpacing * 2 : 0;
-        const minimumWidth = (batteryVisible ? 218 : 204) + mediaStretch
+        const minimumWidth = (batteryVisible ? 234 : 220) + mediaStretch
             - 2 * contentHorizontalPadding;
 
         return Math.max(
@@ -131,6 +132,7 @@ IslandSurface {
             id: clockDisplay
 
             anchors.centerIn: parent
+            onClicked: root.calendarOpenRequested()
         }
 
         MediaPlaybackIndicator {

@@ -2,6 +2,10 @@ import QtQuick
 import Quickshell
 
 Text {
+    id: root
+
+    signal clicked()
+
     SystemClock {
         id: clock
 
@@ -14,4 +18,12 @@ Text {
     font.weight: Font.Medium
     horizontalAlignment: Text.AlignHCenter
     verticalAlignment: Text.AlignVCenter
+
+    MouseArea {
+        anchors.fill: parent
+        anchors.topMargin: -4
+        anchors.bottomMargin: -4
+        cursorShape: Qt.PointingHandCursor
+        onClicked: root.clicked()
+    }
 }

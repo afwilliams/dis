@@ -1,7 +1,9 @@
 import QtQuick
 import Quickshell.Hyprland
+import qs.features.applicationLauncher
 import qs.features.audioOutput
 import qs.features.brightnessFeedback
+import qs.features.calendar
 import qs.features.keyboardShortcuts
 import qs.features.mediaPlayback
 import qs.features.minimalStatus
@@ -34,11 +36,15 @@ IslandTransition {
     required property int workspaceFeedbackRevision
     required property var screen
 
+    property var pendingMediaActivation: null
+
     signal wifiOpenRequested()
     signal wifiCloseRequested()
     signal bluetoothOpenRequested()
     signal bluetoothCloseRequested()
     signal audioOutputCloseRequested()
+    signal applicationLauncherCloseRequested()
+    signal calendarOpenRequested()
     signal mediaPlaybackOpenRequested()
     signal mediaPlaybackCloseRequested()
     signal sessionLockRequested()
@@ -68,8 +74,24 @@ IslandTransition {
         === IslandCoordinator.Session && !!monitor && monitor.focused
     readonly property bool keyboardShortcutsPanelVisible: activeIsland
         === IslandCoordinator.KeyboardShortcuts && !!monitor && monitor.focused
+    readonly property bool applicationLauncherPanelVisible: activeIsland
+        === IslandCoordinator.ApplicationLauncher && !!monitor && monitor.focused
+    readonly property bool calendarPanelVisible: activeIsland
+        === IslandCoordinator.Calendar && !!monitor && monitor.focused
 
     compactComponent: minimalStatusComponent
+    onActiveIslandChanged: {
+        if (activeIsland !== IslandCoordinator.Status)
+            pendingMediaActivation = null;
+    }
+    onRequestsKeyboardFocusChanged: {
+        // Release the panel's focus grab before focusing the player.
+        if (!requestsKeyboardFocus && pendingMediaActivation) {
+            const activate = pendingMediaActivation;
+            pendingMediaActivation = null;
+            Qt.callLater(activate);
+        }
+    }
     onPendingDismissRequested: {
         workspaceFeedback.dismiss();
         root.viewDismissRequested();
@@ -93,6 +115,12 @@ IslandTransition {
 
         if (keyboardShortcutsPanelVisible)
             return keyboardShortcutsComponent;
+
+        if (applicationLauncherPanelVisible)
+            return applicationLauncherComponent;
+
+        if (calendarPanelVisible)
+            return calendarComponent;
 
         if (activeIsland === IslandCoordinator.NotificationCenter
                 && monitor
@@ -149,6 +177,7 @@ IslandTransition {
 
             onWifiOpenRequested: root.wifiOpenRequested()
             onBluetoothOpenRequested: root.bluetoothOpenRequested()
+            onCalendarOpenRequested: root.calendarOpenRequested()
             onMediaOpenRequested: root.mediaPlaybackOpenRequested()
             onNotificationToggleRequested: root.notificationToggleRequested()
         }
@@ -190,6 +219,15 @@ IslandTransition {
             active: root.mediaPlaybackPanelVisible
             controller: root.mediaPlayback
             onCloseRequested: root.mediaPlaybackCloseRequested()
+            onPlayerActivationRequested: (player, window) => {
+                root.pendingMediaActivation = () => {
+                    if (player?.canRaise)
+                        player.raise();
+                    else
+                        window?.activate();
+                };
+                root.mediaPlaybackCloseRequested();
+            }
         }
     }
 
@@ -209,6 +247,23 @@ IslandTransition {
 
         KeyboardShortcutsIsland {
             active: root.keyboardShortcutsPanelVisible
+        }
+    }
+
+    Component {
+        id: applicationLauncherComponent
+
+        ApplicationLauncherIsland {
+            active: root.applicationLauncherPanelVisible
+            onCloseRequested: root.applicationLauncherCloseRequested()
+        }
+    }
+
+    Component {
+        id: calendarComponent
+
+        CalendarIsland {
+            active: root.calendarPanelVisible
         }
     }
 

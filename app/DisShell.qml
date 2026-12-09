@@ -1,5 +1,6 @@
 import QtQuick
 import Quickshell
+import qs.features.applicationLauncher
 import qs.features.audioOutput
 import qs.features.brightnessFeedback
 import qs.features.keyboardShortcuts
@@ -97,6 +98,10 @@ ShellRoot {
 
     AudioOutputIpc {
         onToggleRequested: islandCoordinator.toggle(IslandCoordinator.AudioOutput)
+    }
+
+    ApplicationLauncherIpc {
+        onToggleRequested: islandCoordinator.toggle(IslandCoordinator.ApplicationLauncher)
     }
 
     MediaPlaybackController {
@@ -226,6 +231,14 @@ ShellRoot {
                     if (islandCoordinator.activeIsland
                             === IslandCoordinator.AudioOutput)
                         islandCoordinator.closePanel();
+                }
+                onApplicationLauncherCloseRequested: {
+                    if (islandCoordinator.activeIsland
+                            === IslandCoordinator.ApplicationLauncher)
+                        islandCoordinator.closePanel();
+                }
+                onCalendarOpenRequested: {
+                    islandCoordinator.show(IslandCoordinator.Calendar);
                 }
                 onMediaPlaybackOpenRequested: {
                     islandCoordinator.show(IslandCoordinator.MediaPlayback);
