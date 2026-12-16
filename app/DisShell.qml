@@ -145,6 +145,7 @@ ShellRoot {
             if (!islandCoordinator.panelOpen)
                 islandCoordinator.requestBluetoothFeedback();
         }
+        onDeviceDisconnected: addresses => bluetoothConnectionSound.item?.requestDisconnect(addresses)
     }
 
     WifiConnection {

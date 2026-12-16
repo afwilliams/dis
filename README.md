@@ -30,10 +30,10 @@ Las demos usan dispositivos, redes y avisos de ejemplo.
 - Para reproducir los sonidos de DIS: Qt Multimedia (`qt6-multimedia` en Arch).
 
 Las notificaciones nuevas suenan incluso con **No molestar** activado o con un
-panel abierto. Al conectar un dispositivo Bluetooth, suena un tono distinto
-sin añadir una notificación al historial. Los efectos **Notification** y
-**Connect** del pack **Minimal** de [UI SFX](https://uisfx.com/docs/agent-guide.md)
-se distribuyen bajo CC0.
+panel abierto. Las conexiones y desconexiones Bluetooth tienen tonos distintos
+y no añaden notificaciones al historial. La desconexión no produce un destello.
+Los efectos **Notification**, **Connect** y **Disconnect** del pack **Minimal**
+de [UI SFX](https://uisfx.com/docs/agent-guide.md) se distribuyen bajo CC0.
 
 ## Ejecución
 

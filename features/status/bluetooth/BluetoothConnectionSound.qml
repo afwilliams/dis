@@ -5,13 +5,18 @@ import Quickshell
 Scope {
     id: root
 
-    readonly property string defaultOutputId: String(mediaDevices.defaultAudioOutput.id).toLowerCase()
+    readonly property string defaultOutputId: String(mediaDevices.defaultAudioOutput?.id ?? "").toLowerCase()
     property var pendingOutputPrefixes: []
+    property var disconnectedOutputPrefixes: []
+
+    function bluetoothOutputPrefix(address): string {
+        return `bluez_output.${address.replace(/:/g, "_").toLowerCase()}.`;
+    }
 
     function request(devices): void {
         const outputPrefixes = devices
             .filter(device => device.address && /^audio-(headset|headphones|speakers|card)$/.test(device.icon))
-            .map(device => `bluez_output.${device.address.replace(/:/g, "_").toLowerCase()}.`);
+            .map(device => bluetoothOutputPrefix(device.address));
 
         if (outputPrefixes.length === 0) {
             play();
@@ -23,6 +28,28 @@ Scope {
             playPending();
         else
             routeTimeout.restart();
+    }
+
+    function requestDisconnect(addresses): void {
+        disconnectedOutputPrefixes = disconnectedOutputPrefixes.concat(
+            addresses.filter(address => address).map(address => bluetoothOutputPrefix(address))
+        );
+        if (canPlayDisconnect())
+            playDisconnect();
+        else
+            disconnectRouteTimeout.start();
+    }
+
+    function canPlayDisconnect(): bool {
+        return defaultOutputId !== ""
+            && !disconnectedOutputPrefixes.some(prefix => defaultOutputId.startsWith(prefix));
+    }
+
+    function playDisconnect(): void {
+        disconnectRouteTimeout.stop();
+        disconnectedOutputPrefixes = [];
+        disconnectCue.audioDevice = mediaDevices.defaultAudioOutput;
+        disconnectCue.play();
     }
 
     function defaultMatchesPending(): bool {
@@ -43,6 +70,8 @@ Scope {
     onDefaultOutputIdChanged: {
         if (routeTimeout.running && defaultMatchesPending())
             playPending();
+        if (disconnectRouteTimeout.running && canPlayDisconnect())
+            playDisconnect();
     }
 
     MediaDevices {
@@ -56,10 +85,24 @@ Scope {
         volume: 0.45
     }
 
+    SoundEffect {
+        id: disconnectCue
+
+        source: "../../../assets/sounds/bluetooth-disconnect.wav"
+        volume: 0.45
+    }
+
     Timer {
         id: routeTimeout
 
         interval: 1500
         onTriggered: root.playPending()
+    }
+
+    Timer {
+        id: disconnectRouteTimeout
+
+        interval: 1500
+        onTriggered: root.disconnectedOutputPrefixes = []
     }
 }
