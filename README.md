@@ -1,8 +1,16 @@
 # DIS — Dynamic Island Shell
 
-DIS es la shell que estoy construyendo para mi escritorio en Hyprland, con QML y
-Quickshell. Quiero tener a mano las notificaciones, el audio y las aplicaciones
-en una isla compacta que pueda usar sin ratón.
+**DIS (Dynamic Island Shell)** es una shell para Hyprland que reúne el estado del
+escritorio y los controles del día a día en una isla compacta. Desde ahí puedes
+buscar aplicaciones, consultar notificaciones y abrir el calendario o los
+controles de audio sin depender del ratón.
+
+Está construida con **QML y Quickshell**. La isla se expande cuando necesitas un
+panel y vuelve a su tamaño compacto cuando terminas.
+
+> **Nota:** DIS es un proyecto personal para mi escritorio en **Arch Linux con
+> Hyprland**. Si lo usas y tienes alguna idea o mejora, puedes compartirla en
+> **GitHub Discussions** o abrir una **pull request** si ya tienes un cambio listo.
 
 ## DIS en funcionamiento
 
@@ -24,7 +32,7 @@ Las demos usan dispositivos, redes y avisos de ejemplo.
 
 ## Requisitos
 
-- Linux con Wayland.
+- Arch Linux con Hyprland.
 - Quickshell.
 - Para buscar dispositivos Bluetooth: BlueZ y Python 3 con PyGObject.
 - Para reproducir los sonidos de DIS: Qt Multimedia (`qt6-multimedia` en Arch).
