@@ -11,6 +11,7 @@ IslandSurface {
     id: root
 
     required property var screen
+    required property int bluetoothFeedbackRevision
     required property int notificationCount
     required property int notificationFeedbackRevision
     required property MediaPlaybackController mediaPlayback
@@ -22,6 +23,7 @@ IslandSurface {
     signal notificationToggleRequested()
 
     property bool previewCriticalBattery: false
+    property real bluetoothFlashOpacity: 0
     property real criticalPulseOpacity: 0.05
     property real batteryReveal: 0
     property bool batteryRevealInitialized: false
@@ -72,6 +74,11 @@ IslandSurface {
         x: notificationShake.offset
     }
 
+    onBluetoothFeedbackRevisionChanged: {
+        if (bluetoothFeedbackRevision > 0 && notificationShake?.canTrigger)
+            bluetoothFlash.restart();
+    }
+
     onBatteryVisibleChanged: {
         if (batteryRevealInitialized)
             batteryReveal = batteryVisible ? 1 : 0;
@@ -100,6 +107,17 @@ IslandSurface {
 
         revision: root.notificationFeedbackRevision
         screen: root.screen
+    }
+
+    NumberAnimation {
+        id: bluetoothFlash
+
+        target: root
+        property: "bluetoothFlashOpacity"
+        from: 1
+        to: 0
+        duration: 500
+        easing.type: Easing.OutQuad
     }
 
     contentComponent: Item {
@@ -176,13 +194,38 @@ IslandSurface {
                 height: 1
             }
 
-            BluetoothIcon {
+            Item {
                 anchors.verticalCenter: parent.verticalCenter
-                width: implicitWidth
-                height: implicitHeight
-                poweredOff: !root.bluetoothEnabled
-                bluetoothColor: root.bluetoothEnabled && root.bluetoothConnected
-                    ? "#7194c7" : "#9a9a9a"
+                width: bluetoothIcon.implicitWidth
+                height: bluetoothIcon.implicitHeight
+
+                Rectangle {
+                    anchors.centerIn: parent
+                    width: 22
+                    height: width
+                    radius: width / 2
+                    color: "#403dafff"
+                    border.color: "#8adfff"
+                    border.width: 1
+                    opacity: root.bluetoothFlashOpacity
+                    visible: opacity > 0
+                    scale: 1 - 0.25 * root.bluetoothFlashOpacity
+                }
+
+                BluetoothIcon {
+                    id: bluetoothIcon
+
+                    anchors.centerIn: parent
+                    width: implicitWidth
+                    height: implicitHeight
+                    scale: 1 + 0.3 * root.bluetoothFlashOpacity
+                    poweredOff: !root.bluetoothEnabled
+                    bluetoothColor: {
+                        const baseColor = root.bluetoothEnabled && root.bluetoothConnected
+                            ? "#7194c7" : "#9a9a9a";
+                        return Qt.tint(baseColor, Qt.rgba(0.69, 0.90, 1, root.bluetoothFlashOpacity));
+                    }
+                }
 
                 MouseArea {
                     anchors.fill: parent

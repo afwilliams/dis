@@ -7,37 +7,27 @@ QtObject {
     signal deviceConnected(var devices)
 
     readonly property var adapter: Bluetooth.defaultAdapter
-    readonly property var connectedDevicePaths: {
-        const paths = [];
-        for (const device of Bluetooth.devices.values) {
-            if (device.connected)
-                paths.push(device.dbusPath);
-        }
-        return paths;
-    }
+    readonly property var connectedDevices: Bluetooth.devices.values.filter(device => device.connected)
+    readonly property var connectedDevicePaths: connectedDevices.map(device => device.dbusPath)
 
     property bool initialized: false
     property var knownConnectedDevicePaths: []
-    property var pendingDevices: []
+    property var pendingDevicePaths: []
 
     function synchronize(paths): void {
         const nextPaths = Array.from(paths);
         const previousPaths = new Set(knownConnectedDevicePaths);
-        const newPaths = nextPaths.filter(path => !previousPaths.has(path));
 
         knownConnectedDevicePaths = nextPaths;
-        if (initialized && newPaths.length > 0) {
-            const devices = Bluetooth.devices.values
-                .filter(device => newPaths.includes(device.dbusPath))
-                .map(device => ({
-                    name: device.name || device.deviceName || "Dispositivo Bluetooth",
-                    icon: device.icon
-                }));
-            if (devices.length > 0) {
-                pendingDevices = pendingDevices.concat(devices);
-                connectionBatch.start();
-            }
-        }
+        if (!initialized)
+            return;
+
+        const newPaths = nextPaths.filter(path => !previousPaths.has(path));
+        if (newPaths.length === 0)
+            return;
+
+        pendingDevicePaths = pendingDevicePaths.concat(newPaths);
+        connectionBatch.start();
     }
 
     onConnectedDevicePathsChanged: {
@@ -67,9 +57,11 @@ QtObject {
     property Timer connectionBatch: Timer {
         interval: 200
         onTriggered: {
-            const devices = root.pendingDevices;
-            root.pendingDevices = [];
-            root.deviceConnected(devices);
+            const paths = new Set(root.pendingDevicePaths);
+            root.pendingDevicePaths = [];
+            const devices = root.connectedDevices.filter(device => paths.has(device.dbusPath));
+            if (devices.length > 0)
+                root.deviceConnected(devices);
         }
     }
 }

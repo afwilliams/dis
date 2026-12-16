@@ -64,10 +64,18 @@ ShellRoot {
         onTriggerRequested: islandCoordinator.requestNotificationFeedback()
     }
 
+    Loader {
+        id: notificationSound
+
+        source: "../features/notificationFeedback/NotificationSound.qml"
+    }
+
     NotificationStore {
         id: notificationStore
 
         onReceived: payload => {
+            notificationSound.item?.play();
+
             if (notificationPreferences.doNotDisturb)
                 islandCoordinator.requestNotificationFeedback();
             else
@@ -124,19 +132,18 @@ ShellRoot {
         onToggleRequested: islandCoordinator.toggle(IslandCoordinator.KeyboardShortcuts)
     }
 
+    Loader {
+        id: bluetoothConnectionSound
+
+        source: "../features/status/bluetooth/BluetoothConnectionSound.qml"
+    }
+
     BluetoothConnectionFeedback {
         onDeviceConnected: devices => {
-            const device = devices.length === 1 ? devices[0] : null;
-            const iconName = device?.icon || "bluetooth";
-            Quickshell.execDetached([
-                "notify-send", "--app-name=Bluetooth",
-                `--icon=${iconName}`,
-                `--hint=string:x-dis-bluetooth-icon:${iconName}`,
-                `--hint=string:x-dis-bluetooth-device:${device?.name ?? ""}`,
-                "--",
-                device ? "Dispositivo Bluetooth conectado" : "Dispositivos Bluetooth conectados",
-                devices.map(connectedDevice => connectedDevice.name).join(", ")
-            ]);
+            bluetoothConnectionSound.item?.request(devices);
+
+            if (!islandCoordinator.panelOpen)
+                islandCoordinator.requestBluetoothFeedback();
         }
     }
 
@@ -202,6 +209,7 @@ ShellRoot {
             onDismissRequested: islandCoordinator.closePanel()
             islandComponent: IslandRouter {
                 activeIsland: islandCoordinator.activeIsland
+                bluetoothFeedbackRevision: islandCoordinator.bluetoothFeedbackRevision
                 brightnessFeedback: brightnessFeedbackController
                 microphoneFeedback: microphoneFeedbackController
                 mediaPlayback: mediaPlaybackController

@@ -11,12 +11,10 @@ Item {
     property real offset: 0
 
     readonly property var monitor: Hyprland.monitorFor(screen)
+    readonly property bool canTrigger: initialized && (monitor?.focused ?? false)
 
     onRevisionChanged: {
-        if (initialized
-                && revision > 0
-                && monitor
-                && monitor.focused)
+        if (revision > 0 && canTrigger)
             shake.restart();
     }
 

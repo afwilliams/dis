@@ -31,6 +31,7 @@ Scope {
         || activeIsland === IslandCoordinator.Calendar
     property int workspaceFeedbackRevision: 0
     property int notificationFeedbackRevision: 0
+    property int bluetoothFeedbackRevision: 0
 
     function requestWorkspaceFeedback(): void {
         closePanel();
@@ -39,6 +40,10 @@ Scope {
 
     function requestNotificationFeedback(): void {
         notificationFeedbackRevision += 1;
+    }
+
+    function requestBluetoothFeedback(): void {
+        bluetoothFeedbackRevision += 1;
     }
 
     function toggle(island: int): void {

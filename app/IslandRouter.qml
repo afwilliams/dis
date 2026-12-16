@@ -22,6 +22,7 @@ IslandTransition {
     id: root
 
     required property int activeIsland
+    required property int bluetoothFeedbackRevision
     required property BrightnessFeedbackController brightnessFeedback
     required property MicrophoneFeedbackController microphoneFeedback
     required property MediaPlaybackController mediaPlayback
@@ -170,6 +171,7 @@ IslandTransition {
         id: minimalStatusComponent
 
         MinimalStatusIsland {
+            bluetoothFeedbackRevision: root.bluetoothFeedbackRevision
             notificationCount: root.notificationCount
             notificationFeedbackRevision: root.notificationFeedbackRevision
             mediaPlayback: root.mediaPlayback
